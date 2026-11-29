@@ -1,0 +1,45 @@
+name: E-commerce API
+on:
+  push:
+    paths: ['apps/ecommerce-api/**', '.github/workflows/ecommerce-api.yml']
+  pull_request:
+    paths: ['apps/ecommerce-api/**', '.github/workflows/ecommerce-api.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/ecommerce-api
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: apps/ecommerce-api/go.mod
+          cache: false
+      - name: Install verified linter
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            -o golangci-lint.tar.gz https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz
+          echo '9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea  golangci-lint.tar.gz' | sha256sum --check --strict
+          tar -xzf golangci-lint.tar.gz
+          echo "$RUNNER_TEMP/golangci-lint-2.15.0-linux-amd64" >> "$GITHUB_PATH"
+      - name: Test and lint
+        run: |
+          go version
+          go test -short ./...
+          go test -race ./...
+          go vet ./...
+          golangci-lint run --no-config
+      - name: Build images (no publish or deploy)
+        run: |
+          docker build --target api -t ecommerce-api:ci .
+          docker build --target worker -t ecommerce-worker:ci .
