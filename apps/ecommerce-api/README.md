@@ -1,4 +1,4 @@
-# E-commerce API — Phase 0
+# E-commerce API
 
 Independent Go module in the PcMasterPiece e-commerce monorepo; no nested
 repository. ERP stays separate. Next.js and the frozen legacy app are unaffected.
@@ -63,7 +63,37 @@ docker stop ecommerce-api ecommerce-worker
 
 Both images use static binaries and a non-root scratch runtime (no shell).
 The API image sets `HTTP_ADDR=:8080` for container reachability; publish only on
-host loopback as shown. The default build target is `api`. No business endpoints,
-database migrations, broker connections, Outbox publisher, payments, or deployment
-configuration exist yet; transactional Outbox and idempotent event handling belong
-to Phase 1, not this scaffold.
+host loopback as shown. The default build target is `api`.
+
+## Phase 1: transactional outbox
+
+The order transition and its validated event are written in one PostgreSQL transaction.
+The relay leases up to eight events per statement, then releases the database connection
+before waiting for RabbitMQ. Publication requires both a broker confirm and a route.
+A lost lease or crash can cause redelivery; the test consumer commits its inbox entry
+and effect together before acknowledging.
+
+Run the integration suite and the warm, eight-event batch benchmark separately:
+
+```sh
+bash scripts/outbox-test.sh test
+bash scripts/outbox-test.sh bench
+```
+
+These commands require local Docker, Python 3, Go 1.27.4, and cached `postgres:18`
+and `rabbitmq:3.10.5-management` images. Set `OUTBOX_PG_IMAGE` or
+`OUTBOX_RABBIT_IMAGE` for another cached version. The runner prints the exact image
+IDs and starts only disposable loopback instances. The regular Go checks skip
+service-backed tests unless their disposable endpoints are set. The benchmark measures claim,
+confirmed sends and publish bookkeeping; it excludes row setup, queue cleanup,
+and consumer timing. It is a local baseline, not a throughput target.
+
+On Linux amd64 (Go 1.27.4, i5-12450H), six runs of 30 eight-event batches had
+an 84.5 ms median per batch (10.6 ms per event, with run means from 3.9 to
+14.5 ms/event). Median Go allocation was 35.6 kB and 631 allocations per batch.
+These timings include PostgreSQL and broker I/O. Profile those stages separately
+before changing parallelism or optimizing Go allocations.
+
+The test payload and topology are synthetic. There is no simulated-payment HTTP
+route. `cmd/worker` does not start the relay until the canonical v1 paid-event
+schema and routing from `platform-infra` are available and validated.
