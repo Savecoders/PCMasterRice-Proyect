@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/httpserver"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/storefrontdemo"
 )
 
 func main() {
@@ -23,7 +24,18 @@ func run() int {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	if err := httpserver.Run(ctx, addr, logger); err != nil {
+	routes, closeStores, err := storefrontdemo.Open(ctx, addr)
+	if err != nil {
+		logger.Error("api configuration failed", "error", err)
+		return 1
+	}
+	defer closeStores()
+	if routes == nil {
+		err = httpserver.Run(ctx, addr, logger)
+	} else {
+		err = httpserver.RunWithStorefront(ctx, addr, logger, routes)
+	}
+	if err != nil {
 		logger.Error("api failed", "error", err)
 		return 1
 	}

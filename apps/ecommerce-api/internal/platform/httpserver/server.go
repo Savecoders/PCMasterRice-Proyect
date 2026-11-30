@@ -12,6 +12,18 @@ import (
 
 // Run serves HTTP until ctx is canceled or the listener fails.
 func Run(ctx context.Context, addr string, logger *slog.Logger) error {
+	return run(ctx, addr, logger, newHandler(), 0)
+}
+
+// RunWithStorefront adds the opt-in commerce API without changing health checks.
+func RunWithStorefront(ctx context.Context, addr string, logger *slog.Logger, routes http.Handler) error {
+	mux := http.NewServeMux()
+	mux.Handle("/v1/", routes)
+	mux.Handle("/", newHandler())
+	return run(ctx, addr, logger, mux, 8*time.Second)
+}
+
+func run(ctx context.Context, addr string, logger *slog.Logger, handler http.Handler, readTimeout time.Duration) error {
 	var config net.ListenConfig
 	listener, err := config.Listen(ctx, "tcp", addr)
 	if err != nil {
@@ -19,8 +31,9 @@ func Run(ctx context.Context, addr string, logger *slog.Logger) error {
 	}
 
 	server := &http.Server{
-		Handler:           newHandler(),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       readTimeout,
 		WriteTimeout:      10 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
