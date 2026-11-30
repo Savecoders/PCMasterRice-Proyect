@@ -1,0 +1,42 @@
+import 'server-only';
+import { SignJWT } from 'jose';
+import { z } from 'zod';
+import { loopbackURL, strongSecret } from './security';
+import { subjectSchema, type Subject } from './contracts';
+export class CommerceError extends Error {
+  constructor(public readonly code: string) { super(code); }
+}
+async function credential(subject: Subject) {
+  subjectSchema.parse(subject);
+  const secret = strongSecret(process.env.COMMERCE_API_SECRET);
+  if (secret === process.env.NEXTAUTH_SECRET) throw new CommerceError('unavailable');
+  const now = Math.floor(Date.now() / 1000);
+  return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setIssuer('pcmasterpiece-web').setAudience('pcmasterpiece-api').setSubject(subject).setIssuedAt(now).setExpirationTime(now + 60).sign(new TextEncoder().encode(secret));
+}
+export async function api<T>(path: string, schema: z.ZodType<T>, options: { subject?: Subject; method?: 'PUT' | 'POST'; body?: unknown } = {}): Promise<T> {
+  try {
+    const base = loopbackURL(process.env.COMMERCE_API_URL ?? '');
+    const url = new URL(path, base);
+    if (url.origin !== base.origin || !url.pathname.startsWith('/v1/')) throw new CommerceError('invalid_request');
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (options.subject) headers.Authorization = `Bearer ${await credential(options.subject)}`;
+    if (options.body) headers['Content-Type'] = 'application/json';
+    const response = await fetch(url, { headers, method: options.method ?? 'GET', body: options.body ? JSON.stringify(options.body) : undefined, signal: AbortSignal.timeout(5000), redirect: 'error', ...(options.subject || options.method ? { cache: 'no-store' as const } : { next: { revalidate: 30 } }) });
+    if (!response.ok) {
+      const error = z.strictObject({ error: z.enum(['invalid_request', 'unauthorized', 'not_found', 'stale_cart', 'unavailable']) }).safeParse(await response.json());
+      throw new CommerceError(error.success ? error.data.error : 'unavailable');
+    }
+    const result = schema.safeParse(await response.json());
+    if (!result.success) throw new CommerceError('unavailable');
+    return result.data;
+  } catch (error) { if (error instanceof CommerceError) throw error; throw new CommerceError('unavailable'); }
+}
+export function errorMessage(error: unknown): string {
+  if (error instanceof CommerceError) {
+    if (error.code === 'stale_cart') return 'El carrito cambió o el precio se actualizó. Revisa el carrito antes de continuar.';
+    if (error.code === 'unauthorized') return 'Inicia sesión para continuar.';
+    if (error.code === 'not_found') return 'No encontramos este recurso.';
+    if (error.code === 'invalid_request') return 'Revisa los datos y la disponibilidad.';
+  }
+  return 'No pudimos conectar con la tienda. Inténtalo de nuevo.';
+}

@@ -1,0 +1,5 @@
+import { Catalog, type Search } from '../features/catalog/catalog';
+export const dynamic = 'force-dynamic';
+export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
+  return <><section className="hero"><div><p className="eyebrow">TECNOLOGÍA A TU MEDIDA / 01</p><h1>Más potencia.<br />Más posibilidades<span>.</span></h1><p>Componentes y periféricos para llevar tus ideas al siguiente nivel. Encuentra la pieza que te falta.</p><a className="hero-link" href="#catalogo">Explorar catálogo <span aria-hidden="true">↓</span></a></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="processor"><span>TECNO</span><strong>BUILD<br />YOUR<br />NEXT.</strong><span>PC / MASTERPIECE</span></div><span className="art-caption">DISEÑADO PARA TU PRÓXIMO PASO ↗</span></div></section><div className="value-strip"><span>01 / Componentes</span><span>02 / Periféricos</span><span>03 / Tu próximo setup</span></div><section id="catalogo" aria-label="Catálogo de productos"><Catalog search={await searchParams} /></section></>;
+}

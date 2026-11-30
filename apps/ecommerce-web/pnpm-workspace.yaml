@@ -1,0 +1,4 @@
+# 0.0.2 was explicitly pinned and its npm integrity matches the lockfile.
+# No package-wide exemption: a later release still follows pnpm's age policy.
+minimumReleaseAgeExclude:
+  - '@usalyt/ui@0.0.2'
