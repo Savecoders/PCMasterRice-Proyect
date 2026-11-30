@@ -13,14 +13,14 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src e2e playwright.config.ts next.config.ts",
-    "test:unit": "node --experimental-strip-types --test src/lib/security.test.ts",
+    "test:unit": "node --experimental-strip-types --test src/lib/security.test.ts src/lib/demo-auth-config.test.ts",
     "test": "playwright test"
   },
   "dependencies": {
     "@usalyt/ui": "0.0.2",
+    "better-auth": "1.7.29",
     "jose": "6.2.18",
     "next": "16.4.6",
-    "next-auth": "4.24.15",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
