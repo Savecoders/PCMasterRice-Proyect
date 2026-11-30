@@ -9,7 +9,7 @@ export class CommerceError extends Error {
 async function credential(subject: Subject) {
   subjectSchema.parse(subject);
   const secret = strongSecret(process.env.COMMERCE_API_SECRET);
-  if (secret === process.env.NEXTAUTH_SECRET) throw new CommerceError('unavailable');
+  if (secret === process.env.BETTER_AUTH_SECRET) throw new CommerceError('unavailable');
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setIssuer('pcmasterpiece-web').setAudience('pcmasterpiece-api').setSubject(subject).setIssuedAt(now).setExpirationTime(now + 60).sign(new TextEncoder().encode(secret));
 }

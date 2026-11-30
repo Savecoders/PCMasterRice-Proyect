@@ -94,8 +94,8 @@ redis_host=$(docker port "$redis" 6379/tcp)
 export COMMERCE_PG_URL="postgres://storefront_demo:$password@$pg_host/storefront_demo?sslmode=disable"
 export COMMERCE_REDIS_URL="redis://:$password@$redis_host/0"
 COMMERCE_API_SECRET=$(random_secret)
-NEXTAUTH_SECRET=$(random_secret)
-export COMMERCE_API_SECRET NEXTAUTH_SECRET
+BETTER_AUTH_SECRET=$(random_secret)
+export COMMERCE_API_SECRET BETTER_AUTH_SECRET
 
 # Reserve distinct local ports together; bind failures still fail closed.
 read -r api_port web_port < <(python3 - <<'PY'
@@ -108,7 +108,7 @@ PY
 )
 export HTTP_ADDR="127.0.0.1:$api_port"
 export COMMERCE_API_URL="http://$HTTP_ADDR"
-export NEXTAUTH_URL="http://127.0.0.1:$web_port"
+export BETTER_AUTH_URL="http://127.0.0.1:$web_port"
 
 await_http() {
   if ! timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" "$1" >/dev/null; do kill -0 "$2" || exit 1; sleep 0.25; done' _ "$1" "$2"; then
@@ -125,13 +125,13 @@ await_http "$COMMERCE_API_URL/healthz" "$api_pid" Go "$scratch/api.log"
   unset COMMERCE_PG_URL COMMERCE_REDIS_URL
   exec node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "$web_port"
 ) > "$scratch/web.log" 2>&1 & web_pid=$!
-await_http "$NEXTAUTH_URL/sign-in" "$web_pid" Next.js "$scratch/web.log"
+await_http "$BETTER_AUTH_URL/sign-in" "$web_pid" Next.js "$scratch/web.log"
 
 if [[ "$mode" == test ]]; then
-  export COMMERCE_TEST_HTTP_URL="$COMMERCE_API_URL" STOREFRONT_TEST_URL="$NEXTAUTH_URL"
+  export COMMERCE_TEST_HTTP_URL="$COMMERCE_API_URL" STOREFRONT_TEST_URL="$BETTER_AUTH_URL"
   go test -mod=readonly -race -count=1 -v -timeout=40s ./internal/storefrontflow
   (cd "$web" && pnpm test)
 else
-  printf 'Local storefront: %s\nSign in with demo-shopper or demo-other and the passwords you set.\n' "$NEXTAUTH_URL"
+  printf 'Local storefront: %s\nSign in with demo-shopper or demo-other and the passwords you set.\n' "$BETTER_AUTH_URL"
   wait -n "$api_pid" "$web_pid"
 fi

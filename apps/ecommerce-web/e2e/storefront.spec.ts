@@ -56,13 +56,44 @@ test("browses Go data, persists the cart, creates an unpaid order and isolates a
     await other.goto(created);
     await expect(other.getByText("ASUS Dual GeForce RTX 4060", { exact: true })).toHaveCount(0);
     await expect(other.getByText(/pedido [\da-f-]+/i)).toHaveCount(0);
-    const session = await other.request.get("/api/auth/session");
-    expect(session.ok()).toBeTruthy();
+    const session = await other.request.get("/api/auth/get-session");
+    expect(session.status()).toBe(200);
+    expect(session.headers()["cache-control"]).toContain("no-store");
     const publicSession = await session.text();
-    expect(publicSession).not.toMatch(/accessToken|apiCredential|signingSecret/);
+    expect(/"(?:token|accessToken|apiCredential|signingSecret)"\s*:/.test(publicSession)).toBe(false);
   } finally {
     await isolated.close();
   }
+});
+
+test("rejects public enrollment and revokes local demo sessions on sign-out", async ({ page }) => {
+  const enrollment = await page.request.post("/api/auth/sign-up/email", {
+    data: { name: "Test", email: "not-enrolled@example.invalid", password: "not-used-for-a-demo-account" },
+  });
+  expect(enrollment.status()).toBe(404);
+  expect(await enrollment.json()).toEqual({ error: "not_found" });
+  expect(enrollment.headers()["set-cookie"]).toBeUndefined();
+
+  await page.goto("/cart");
+  await expect(page).toHaveURL(/\/sign-in\/?(?:\?|$)/);
+  await page.getByLabel("Cuenta").fill("demo-shopper");
+  await page.getByLabel("Clave").fill("not-the-configured-demo-password");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.getByText(/Acceso rechazado/)).toBeVisible();
+  await page.goto("/cart");
+  await expect(page).toHaveURL(/\/sign-in\/?(?:\?|$)/);
+
+  await signIn(page, "demo-shopper", process.env.COMMERCE_DEMO_BUYER_PASSWORD);
+  await expect(page).toHaveURL(/\/cart$/);
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  const sessionPath = "/api/auth/get-session";
+  await expect.poll(async () => {
+    const response = await page.request.get(sessionPath);
+    return response.ok() && (await response.json()) === null;
+  }).toBe(true);
+  await page.goto("/cart");
+  await expect(page).toHaveURL(/\/sign-in\/?(?:\?|$)/);
 });
 
 test("catalog reflows on a narrow viewport and passes automated WCAG checks", async ({ page }) => {

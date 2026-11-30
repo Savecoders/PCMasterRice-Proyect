@@ -21,7 +21,9 @@ bash scripts/storefront-demo.sh run
 
 Open the loopback URL it prints and sign in as `demo-shopper` or `demo-other` with the respective password. The runner creates a fresh database, applies the three migrations and synthetic fixtures, and uses ephemeral host ports. It removes only the two containers and processes it started. The two cached image defaults can be overridden with `STOREFRONT_PG_IMAGE` and `STOREFRONT_REDIS_IMAGE`. No images are pulled by the runner.
 
-The `demo-shopper` order history includes confirmed, pending, and compensated examples. An order you create cannot be paid in this phase. Prices and availability come from Go; only Go reads PostgreSQL or Redis. Its demo routes require a separate short-lived server credential, not the browser's NextAuth cookie. Both apps bind to loopback for this demo; this is not production identity or payments.
+The `demo-shopper` order history includes confirmed, pending, and compensated examples. An order you create cannot be paid in this phase. Prices and availability come from Go; only Go reads PostgreSQL or Redis. Its demo routes require a separate short-lived server credential, not the browser's Better Auth cookie. The runner sets `BETTER_AUTH_URL` and generates a `BETTER_AUTH_SECRET` distinct from `COMMERCE_API_SECRET`.
+
+Better Auth keeps the two fixture accounts and sessions in memory. Restarting the web process signs everyone out; public registration and account modification are disabled. Sign in again if you were using a previous demo session. Both apps bind to loopback; this is not production identity or payments.
 
 ## Verify
 
