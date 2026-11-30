@@ -97,3 +97,22 @@ before changing parallelism or optimizing Go allocations.
 The test payload and topology are synthetic. There is no simulated-payment HTTP
 route. `cmd/worker` does not start the relay until the canonical v1 paid-event
 schema and routing from `platform-infra` are available and validated.
+
+## Phase 2: storefront HTTP API
+
+See the [storefront runbook](../ecommerce-web/README.md) for the disposable demo and tests.
+Without `COMMERCE_DEMO=1`, the Go API still serves only `GET /healthz`. Demo mode
+requires a loopback bind, explicit PostgreSQL (database `storefront_demo`) and Redis URLs,
+and a separate signing key. It never runs migrations on startup or launches the outbox.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /v1/catalog`, `GET /v1/catalog/{sku}` | Public product reads. URL filters: `q`, `category`, `available=true`, `page`. |
+| `GET /v1/cart`, `PUT /v1/cart/{sku}` | Private cart. Set `{"quantity":2}`; zero removes. Prices and totals come from Go, in USD cents. |
+| `POST /v1/orders` | Create a payment-processing test order with `revision` and `expectedTotalCents`. One order per owner and cart revision; 409 if the quote no longer matches. |
+| `GET /v1/orders`, `GET /v1/orders/{id}` | Owner-scoped order history and detail. Another shopper's ID returns 404. |
+
+Private requests require a short-lived storefront Bearer credential and responses are
+not cached. No stock is reserved and no payment is collected. Redis carts have a 24-hour
+expiry; checkout clears only the revision it used. The catalog and example order states
+are seeded data, not synchronized ERP data.

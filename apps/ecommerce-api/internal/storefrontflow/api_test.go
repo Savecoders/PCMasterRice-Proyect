@@ -1,0 +1,178 @@
+package storefrontflow_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type response struct {
+	status int
+	header http.Header
+	body   []byte
+}
+
+type summary struct {
+	ID         string `json:"id"`
+	Status     string `json:"status"`
+	Revision   string `json:"revision"`
+	TotalCents int64  `json:"totalCents"`
+	Currency   string `json:"currency"`
+	Items      []struct {
+		SKU        string `json:"sku"`
+		Quantity   int    `json:"quantity"`
+		PriceCents int64  `json:"unitPriceCents"`
+	} `json:"items"`
+}
+
+func TestStorefrontAPI(t *testing.T) {
+	base := os.Getenv("COMMERCE_TEST_HTTP_URL")
+	if testing.Short() || base == "" {
+		t.Skip("use the disposable storefront demo runner")
+	}
+	u, err := url.Parse(base)
+	if err != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" {
+		t.Fatal("test endpoint must be disposable loopback HTTP")
+	}
+	client := &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	defer client.CloseIdleConnections()
+	buyer := credential(t, "demo-shopper")
+	other := credential(t, "demo-other")
+	call := func(method, path, token string, input any) (response, error) {
+		var body io.Reader
+		if input != nil {
+			encoded, encodeErr := json.Marshal(input)
+			if encodeErr != nil {
+				return response{}, encodeErr
+			}
+			body = bytes.NewReader(encoded)
+		}
+		req, requestErr := http.NewRequestWithContext(t.Context(), method, base+path, body)
+		if requestErr != nil {
+			return response{}, requestErr
+		}
+		if input != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		res, requestErr := client.Do(req)
+		if requestErr != nil {
+			return response{}, requestErr
+		}
+		defer func() { _ = res.Body.Close() }()
+		data, readErr := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+		return response{res.StatusCode, res.Header, data}, readErr
+	}
+	check := func(method, path, token string, payload any, status int) response {
+		t.Helper()
+		res, err := call(method, path, token, payload)
+		if err != nil || res.status != status {
+			t.Fatalf("%s %s: status=%d body=%s error=%v, want %d", method, path, res.status, res.body, err, status)
+		}
+		if token != "" && res.header.Get("Cache-Control") != "no-store" {
+			t.Fatalf("private response can be cached: %q", res.header.Get("Cache-Control"))
+		}
+		return res
+	}
+
+	listed := check("GET", "/v1/catalog?q=rtx&category=Tarjetas+gr%C3%A1ficas&available=true", "", nil, 200)
+	var listing struct {
+		Items []struct{ SKU string }
+	}
+	if err := json.Unmarshal(listed.body, &listing); err != nil || len(listing.Items) != 1 || listing.Items[0].SKU != "GPU-4060" {
+		t.Fatalf("catalog filters: %s (%v)", listed.body, err)
+	}
+	detail := check("GET", "/v1/catalog/GPU-4070", "", nil, 200)
+	var product struct {
+		RestockETA   *string  `json:"restockEta"`
+		Alternatives []string `json:"alternatives"`
+	}
+	if err := json.Unmarshal(detail.body, &product); err != nil || product.RestockETA == nil || len(product.Alternatives) != 1 || product.Alternatives[0] != "GPU-4060" {
+		t.Fatalf("expected ETA and alternative: %s (%v)", detail.body, err)
+	}
+	check("GET", "/v1/cart", "", nil, 401)
+	check("PUT", "/v1/cart/GPU-4060", buyer, map[string]int{"quantity": 2, "priceCents": 1}, 400)
+	assertEmpty(t, check("GET", "/v1/cart", buyer, nil, 200))
+	var cart summary
+	updated := check("PUT", "/v1/cart/GPU-4060", buyer, map[string]int{"quantity": 2}, 200)
+	if err := json.Unmarshal(updated.body, &cart); err != nil || cart.TotalCents != 65800 || cart.Revision == "" || len(cart.Items) != 1 || cart.Items[0].Quantity != 2 {
+		t.Fatalf("cart must be priced by Go: %s (%v)", updated.body, err)
+	}
+	if actual := check("GET", "/v1/cart", buyer, nil, 200); !bytes.Equal(actual.body, updated.body) {
+		t.Fatalf("persisted quote drift: %s vs %s", actual.body, updated.body)
+	}
+	assertEmpty(t, check("GET", "/v1/cart", other, nil, 200))
+	before := check("GET", "/v1/orders", buyer, nil, 200)
+	check("POST", "/v1/orders", buyer, map[string]any{"revision": cart.Revision, "expectedTotalCents": 1}, 409)
+	if after := check("GET", "/v1/orders", buyer, nil, 200); !bytes.Equal(before.body, after.body) {
+		t.Fatal("rejected quote changed the order list")
+	}
+
+	type attempt struct {
+		res response
+		err error
+	}
+	outcomes := make(chan attempt, 2)
+	quote := map[string]any{"revision": cart.Revision, "expectedTotalCents": cart.TotalCents}
+	for range 2 {
+		go func() { res, err := call("POST", "/v1/orders", buyer, quote); outcomes <- attempt{res, err} }()
+	}
+	var id string
+	created := 0
+	for range 2 {
+		got := <-outcomes
+		if got.err != nil || (got.res.status != 201 && got.res.status != 200) || got.res.header.Get("Cache-Control") != "no-store" {
+			t.Fatalf("concurrent checkout: %d %s %v", got.res.status, got.res.body, got.err)
+		}
+		if got.res.status == 201 {
+			created++
+		}
+		var order summary
+		if err := json.Unmarshal(got.res.body, &order); err != nil || order.ID == "" || order.Status != "PAYMENT_PROCESSING" || order.TotalCents != cart.TotalCents || order.Currency != "USD" {
+			t.Fatalf("expected a persisted unpaid quote: %s (%v)", got.res.body, err)
+		}
+		if id != "" && id != order.ID {
+			t.Fatal("same cart revision produced two distinct orders")
+		}
+		id = order.ID
+	}
+	if created != 1 {
+		t.Fatalf("%d orders created, want 1", created)
+	}
+	check("GET", "/v1/orders/"+id, buyer, nil, 200)
+	check("GET", "/v1/orders/"+id, other, nil, 404)
+	assertEmpty(t, check("GET", "/v1/cart", buyer, nil, 200))
+}
+
+func credential(t *testing.T, subject string) string {
+	t.Helper()
+	secret := os.Getenv("COMMERCE_API_SECRET")
+	if len(secret) < 32 {
+		t.Fatal("need the disposable storefront runner")
+	}
+	now := time.Now()
+	claims := jwt.RegisteredClaims{Issuer: "pcmasterpiece-web", Audience: jwt.ClaimStrings{"pcmasterpiece-api"}, Subject: subject,
+		IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(time.Minute))}
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return token
+}
+
+func assertEmpty(t *testing.T, r response) {
+	t.Helper()
+	var cart summary
+	if err := json.Unmarshal(r.body, &cart); err != nil || cart.Items == nil || len(cart.Items) != 0 || cart.TotalCents != 0 {
+		t.Fatalf("expected empty cart: %s (%v)", r.body, err)
+	}
+}
