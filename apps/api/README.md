@@ -11,7 +11,7 @@ The builder pins the same Go release and its immutable official image digest;
 CI selects Go from `go.mod`. No implicit SDK upgrades:
 
 ```sh
-cd apps/ecommerce-api
+cd apps/api
 export GOTOOLCHAIN=local
 go version
 go run ./cmd/api
@@ -22,7 +22,7 @@ In another terminal, `curl --fail http://127.0.0.1:8080/healthz` returns
 `HTTP_ADDR` overrides its listener. Start the independent worker in another terminal:
 
 ```sh
-cd apps/ecommerce-api
+cd apps/api
 GOTOOLCHAIN=local go run ./cmd/worker
 ```
 
@@ -73,11 +73,11 @@ before waiting for RabbitMQ. Publication requires both a broker confirm and a ro
 A lost lease or crash can cause redelivery; the test consumer commits its inbox entry
 and effect together before acknowledging.
 
-Run the integration suite and the warm, eight-event batch benchmark separately:
+Run the integration suite and the warm, eight-event batch benchmark separately from the repository root:
 
 ```sh
-bash scripts/outbox-test.sh test
-bash scripts/outbox-test.sh bench
+make test-outbox
+make bench-outbox
 ```
 
 These commands require local Docker, Python 3, Go 1.27.4, and cached `postgres:18`
@@ -100,7 +100,7 @@ schema and routing from `platform-infra` are available and validated.
 
 ## Phase 2: storefront HTTP API
 
-See the [storefront runbook](../ecommerce-web/README.md) for the disposable demo and tests.
+See the [storefront runbook](../web/README.md) for the disposable demo, hot-reload dev mode, and tests.
 Without `COMMERCE_DEMO=1`, the Go API still serves only `GET /healthz`. Demo mode
 requires a loopback bind, explicit PostgreSQL (database `storefront_demo`) and Redis URLs,
 and a separate signing key. It never runs migrations on startup or launches the outbox.

@@ -1,9 +1,9 @@
 name: E-commerce API
 on:
   push:
-    paths: ['apps/ecommerce-api/**', '.github/workflows/ecommerce-api.yml']
+    paths: ['apps/api/**', '.github/workflows/ecommerce-api.yml']
   pull_request:
-    paths: ['apps/ecommerce-api/**', '.github/workflows/ecommerce-api.yml']
+    paths: ['apps/api/**', '.github/workflows/ecommerce-api.yml']
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: apps/ecommerce-api
+        working-directory: apps/api
     env:
       GOTOOLCHAIN: local
     steps:
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version-file: apps/ecommerce-api/go.mod
+          go-version-file: apps/api/go.mod
           cache: false
       - name: Install verified linter
         shell: bash

@@ -1,0 +1,17 @@
+/.cache/
+/.toolchain/
+/.env
+/.env.*
+
+dist/
+skills-lock.json
+AGENTS.md
+odd
+.atl
+.agents
+.codex/
+.impeccable/config.local.json
+.impeccable/mocks/
+.impeccable/review/
+apps/web/.impeccable/review/
+node_modules

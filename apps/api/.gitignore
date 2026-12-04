@@ -2,3 +2,4 @@
 /.toolchain/
 /.env
 /.env.*
+!/.env.example
