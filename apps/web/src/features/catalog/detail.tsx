@@ -1,0 +1,207 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { AspectRatio } from "@usalyt/ui/aspect-ratio";
+import { Card } from "@usalyt/ui/card";
+import { Separator } from "@usalyt/ui/separator";
+import { api, CommerceError, errorMessage } from "../../lib/api";
+import { money, productSchema } from "../../lib/contracts";
+import { CartForm } from "../cart/forms";
+import { Availability, formatRestockDate } from "./catalog";
+import { productVisual } from "./media";
+
+export async function ProductDetail({ sku }: { sku: string }) {
+  let product;
+  try {
+    product = await api(
+      `/v1/catalog/${encodeURIComponent(sku)}`,
+      productSchema
+    );
+  } catch (error) {
+    if (error instanceof CommerceError && error.code === "not_found") {
+      notFound();
+    }
+    return (
+      <Alert variant="destructive" role="alert">
+        <AlertTitle>No pudimos cargar este producto</AlertTitle>
+        <AlertDescription>{errorMessage(error)}</AlertDescription>
+      </Alert>
+    );
+  }
+
+  const visual = productVisual(product.sku, product.category, product.name);
+  const specs = [
+    { label: "SKU", value: product.sku, sub: "Código maestro" },
+    { label: "CATEGORÍA", value: product.category, sub: "Línea hardware" },
+    {
+      label: "DISPONIBILIDAD",
+      value:
+        product.availableQty > 0
+          ? `${product.availableQty} uds.`
+          : "Sin stock",
+      sub: product.availableQty > 0 ? "Despacho inmediato" : "Agotado en bodega",
+    },
+    {
+      label: "REPOSICIÓN",
+      value: product.restockEta ? formatRestockDate(product.restockEta) : "En stock",
+      sub: product.restockEta ? "Fecha estimada" : "Sin espera",
+    },
+    { label: "GARANTÍA", value: "1 año", sub: "Soporte PcMasterPiece" },
+  ];
+
+  return (
+    <div className="space-y-10">
+      <nav
+        aria-label="Ruta de navegación"
+        className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground"
+      >
+        <Link href="/" className="text-foreground no-underline hover:text-primary">
+          ← Catálogo
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link
+          href={`/?category=${encodeURIComponent(product.category)}#catalogo`}
+          className="text-muted-foreground no-underline hover:text-foreground"
+        >
+          {product.category}
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-foreground">{product.sku}</span>
+      </nav>
+
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
+        <Card
+          variant="subtle"
+          className="relative overflow-hidden rounded-[22px] p-0"
+        >
+          <div
+            className="bg-graphite-dots pointer-events-none absolute inset-0 opacity-40"
+            aria-hidden="true"
+          />
+          <AspectRatio ratio={4 / 3}>
+            <Image
+              src={visual.src}
+              alt={visual.alt}
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 680px"
+              className="object-contain p-6 sm:p-10"
+            />
+          </AspectRatio>
+          <span className="absolute right-4 bottom-4 rounded-full border border-border bg-card/90 px-3 py-1 font-mono text-[11px] text-muted-foreground">
+            {product.sku}
+          </span>
+        </Card>
+
+        <section className="space-y-6">
+          <div className="space-y-3">
+            <p className="m-0 font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase">
+              {product.category} · {product.sku}
+            </p>
+            <h1 className="m-0 text-3xl leading-[1.08] font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+              {product.name}
+            </h1>
+            <p className="m-0 max-w-[54ch] text-base leading-relaxed text-muted-foreground">
+              {product.description}
+            </p>
+          </div>
+
+          <Availability product={product} />
+
+          <div className="rounded-[18px] border border-border bg-card p-6 shadow-(--shadow-subtle-2)">
+            <p className="m-0 font-mono text-xs tracking-[0.1em] text-muted-foreground uppercase">
+              Precio unitario (USD)
+            </p>
+            <p className="mt-1 mb-0 font-mono text-3xl font-semibold tracking-[-0.03em] text-foreground tabular-nums">
+              {money(product.priceCents)}
+            </p>
+
+            <Separator className="my-5" />
+
+            {product.availableQty > 0 ? (
+              <CartForm sku={product.sku} add />
+            ) : (
+              <Alert variant="warning">
+                <AlertTitle>Sin disponibilidad inmediata</AlertTitle>
+                <AlertDescription>
+                  Este producto no está disponible por ahora.
+                  {product.restockEta && (
+                    <>
+                      {" "}
+                      Reposición estimada:{" "}
+                      <strong>{formatRestockDate(product.restockEta)}</strong>.
+                    </>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <p className="mt-4 mb-0 text-xs text-muted-foreground">
+              El precio y la disponibilidad se verifican en Go al crear el
+              pedido.
+            </p>
+          </div>
+
+          {product.alternatives.length > 0 && (
+            <Card variant="subtle" className="rounded-[18px] p-5">
+              <p className="m-0 font-mono text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                Alternativas compatibles recomendadas
+              </p>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">
+                Opciones de la misma línea disponibles para continuar tu compra
+                sin esperar reposición.
+              </p>
+              <ul className="m-0 flex list-none flex-wrap gap-2.5 p-0">
+                {product.alternatives.map((altSku) => (
+                  <li key={altSku}>
+                    <Link
+                      href={`/products/${encodeURIComponent(altSku)}`}
+                      className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 font-mono text-xs font-semibold text-foreground no-underline transition-colors hover:border-hairline-strong hover:text-primary"
+                    >
+                      <span>{altSku}</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </section>
+      </div>
+
+      <section
+        aria-label="Especificaciones técnicas"
+        className="overflow-hidden rounded-[18px] border border-border bg-card shadow-(--shadow-subtle-2)"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-[210px_repeat(5,1fr)]">
+          <div className="flex flex-col justify-center bg-inverse-canvas px-6 py-5 text-inverse-ink">
+            <span className="font-mono text-[10px] tracking-[0.16em] text-signal-orange uppercase">
+              Ficha hardware
+            </span>
+            <h2 className="mt-1 mb-0 text-sm font-semibold tracking-[0.06em] text-inverse-ink uppercase">
+              Especificaciones técnicas
+            </h2>
+          </div>
+
+          {specs.map((spec) => (
+            <div
+              key={spec.label}
+              className="border-t border-border px-5 py-4 lg:border-t-0 lg:border-l"
+            >
+              <p className="m-0 font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                {spec.label}
+              </p>
+              <p className="mt-1.5 mb-0 font-mono text-sm font-semibold text-foreground tabular-nums">
+                {spec.value}
+              </p>
+              <p className="mt-0.5 mb-0 text-xs text-muted-foreground">
+                {spec.sub}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
