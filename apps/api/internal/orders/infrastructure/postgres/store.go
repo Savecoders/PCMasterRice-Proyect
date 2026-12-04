@@ -6,8 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/application"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/domain"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/domain"
 )
 
 type Store struct{ pool *pgxpool.Pool }

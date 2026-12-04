@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/application"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
 )
 
 type store struct {

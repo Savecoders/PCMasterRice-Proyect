@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/cart/application"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/cart/infrastructure/redisstore"
+	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/infrastructure/redisstore"
 	"github.com/redis/go-redis/v9"
 )
 

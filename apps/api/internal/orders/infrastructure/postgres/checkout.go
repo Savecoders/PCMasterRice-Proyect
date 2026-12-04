@@ -7,7 +7,7 @@ import (
 	"math"
 	"time"
 
-	app "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/application"
+	app "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

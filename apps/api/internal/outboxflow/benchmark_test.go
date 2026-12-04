@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/outbox"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/rabbitmq"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/outbox"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/rabbitmq"
 )
 
 func BenchmarkConfirmedOutboxBatch(b *testing.B) {

@@ -11,9 +11,9 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/application"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/outbox"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/rabbitmq"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/outbox"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/rabbitmq"
 )
 
 func TestRelayAndInbox(t *testing.T) {

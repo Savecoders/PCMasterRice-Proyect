@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/application"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/outbox"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/outbox"
 )
 
 func TestPaymentTransaction(t *testing.T) {

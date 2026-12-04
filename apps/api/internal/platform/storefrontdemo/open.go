@@ -15,12 +15,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	redisstore "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/cart/infrastructure/redisstore"
-	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/catalog/infrastructure/postgres"
-	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/application"
-	orderstore "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/infrastructure/postgres"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/storefrontauth"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/storefronthttp"
+	redisstore "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/infrastructure/redisstore"
+	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/infrastructure/postgres"
+	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	orderstore "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/infrastructure/postgres"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/storefrontauth"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/storefronthttp"
 )
 
 // Open returns nil routes in the default health-only mode. The demo mode
