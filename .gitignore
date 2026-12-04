@@ -10,8 +10,5 @@ odd
 .atl
 .agents
 .codex/
-.impeccable/config.local.json
-.impeccable/mocks/
-.impeccable/review/
-apps/web/.impeccable/review/
+.impeccable/
 node_modules
