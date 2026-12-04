@@ -1,0 +1,148 @@
+import Link from "next/link";
+import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Card } from "@usalyt/ui/card";
+import { Separator } from "@usalyt/ui/separator";
+import { api, errorMessage } from "../../lib/api";
+import { requireSubject } from "../../lib/auth";
+import { cartSchema, money, type Cart } from "../../lib/contracts";
+import { ButtonLink } from "../shell/button-link";
+import { CartForm, CheckoutForm } from "./forms";
+
+export function CartLines({
+  cart,
+  editable = false,
+}: {
+  cart: Cart;
+  editable?: boolean;
+}) {
+  return (
+    <div className="space-y-5">
+      <ul className="m-0 list-none divide-y divide-border p-0">
+        {cart.items.map((item) => (
+          <li
+            key={item.sku}
+            className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="min-w-0 space-y-1">
+              <p className="m-0 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+                {item.sku}
+              </p>
+              <Link
+                href={`/products/${encodeURIComponent(item.sku)}`}
+                className="block text-base font-semibold text-foreground no-underline hover:text-primary"
+              >
+                {item.name}
+              </Link>
+              <p className="m-0 font-mono text-sm text-muted-foreground tabular-nums">
+                {item.quantity} × {money(item.unitPriceCents)}
+              </p>
+            </div>
+            {editable && <CartForm sku={item.sku} quantity={item.quantity} />}
+          </li>
+        ))}
+      </ul>
+
+      <Separator />
+
+      <div className="flex items-baseline justify-between gap-4">
+        <div>
+          <p className="m-0 text-sm font-medium text-foreground">Total</p>
+          <p className="m-0 font-mono text-[11px] text-muted-foreground">
+            USD · Importe calculado por Go
+          </p>
+        </div>
+        <strong className="font-mono text-2xl font-semibold text-foreground tabular-nums">
+          {money(cart.totalCents)}
+        </strong>
+      </div>
+    </div>
+  );
+}
+
+export async function CartView({ checkout = false }: { checkout?: boolean }) {
+  const subject = await requireSubject();
+  let cart;
+  try {
+    cart = await api("/v1/cart", cartSchema, { subject });
+  } catch (error) {
+    return (
+      <Alert variant="destructive" role="alert">
+        <AlertTitle>Error al cargar tu carrito</AlertTitle>
+        <AlertDescription>{errorMessage(error)}</AlertDescription>
+      </Alert>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <p className="m-0 font-mono text-xs tracking-[0.12em] text-muted-foreground uppercase">
+          Tu selección
+        </p>
+        <h1 className="m-0 text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+          {checkout ? "Revisa tu pedido" : "Carrito"}
+        </h1>
+      </div>
+
+      {cart.items.length === 0 ? (
+        <div className="rounded-[20px] border border-dashed border-hairline-strong bg-card px-6 py-16 text-center">
+          <h2 className="m-0 text-xl font-semibold text-foreground">
+            Tu carrito está vacío
+          </h2>
+          <p className="mx-auto mt-2 mb-6 max-w-md text-sm text-muted-foreground">
+            Agrega tarjetas gráficas, procesadores o almacenamiento desde el
+            catálogo para iniciar tu pedido.
+          </p>
+          <ButtonLink href="/" variant="pill" size="lg">
+            Explorar catálogo
+          </ButtonLink>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.55fr_1fr]">
+          <Card
+            variant="default"
+            className="rounded-[20px] p-6 shadow-(--shadow-subtle-2) sm:p-7"
+          >
+            <CartLines cart={cart} editable={!checkout} />
+          </Card>
+
+          <aside>
+            <Card
+              variant="instrument"
+              className="space-y-5 rounded-[20px] p-6 sm:p-7"
+            >
+              <h2 className="m-0 text-xl font-semibold text-foreground">
+                {checkout ? "Pedido de prueba" : "Todo listo para revisar"}
+              </h2>
+
+              <Alert variant="info">
+                <AlertTitle>Entorno local de demostración</AlertTitle>
+                <AlertDescription>
+                  No se realiza ningún cobro ni se reserva inventario real.
+                  {checkout &&
+                    " El pedido comienza en «Pago en proceso» y no confirma un pago real."}
+                </AlertDescription>
+              </Alert>
+
+              {checkout ? (
+                <div className="space-y-4">
+                  <CheckoutForm cart={cart} />
+                  <Link
+                    href="/cart"
+                    className="inline-flex text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                  >
+                    ← Volver al carrito
+                  </Link>
+                </div>
+              ) : (
+                <ButtonLink href="/checkout" variant="pill" size="lg" className="w-full">
+                  Revisar pedido
+                </ButtonLink>
+              )}
+            </Card>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

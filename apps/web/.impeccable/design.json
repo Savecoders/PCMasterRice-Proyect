@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T23:02:00-05:00",
+  "title": "Design System: PcMasterPiece",
+  "extensions": {
+    "colorMeta": {
+      "anodized-mint": {
+        "role": "primary",
+        "displayName": "Anodized Mint",
+        "canonical": "#bee0d0",
+        "tonalRamp": ["#162c22", "#264d3b", "#3a7358", "#579b7c", "#83bfa3", "#bee0d0", "#daf0e5", "#eff9f4"]
+      },
+      "anodized-mint-deep": {
+        "role": "primary",
+        "displayName": "Anodized Mint Deep",
+        "canonical": "#96cbb2",
+        "tonalRamp": ["#12261d", "#204433", "#32664e", "#4b8c6e", "#70b092", "#96cbb2", "#c3e4d4", "#e7f5ee"]
+      },
+      "signal-orange": {
+        "role": "primary",
+        "displayName": "Signal Orange",
+        "canonical": "#c83e0b",
+        "tonalRamp": ["#2d0c02", "#521705", "#7a2307", "#a33109", "#c83e0b", "#ea5825", "#f68c64", "#fde7de"]
+      },
+      "signal-orange-focus": {
+        "role": "primary",
+        "displayName": "Signal Orange Focus",
+        "canonical": "#ea4b14",
+        "tonalRamp": ["#330f03", "#5c1b06", "#8a2909", "#b8380d", "#ea4b14", "#f47042", "#f9a080", "#feece5"]
+      },
+      "signal-orange-dark": {
+        "role": "primary",
+        "displayName": "Signal Orange Bright",
+        "canonical": "#f2541b",
+        "tonalRamp": ["#351003", "#601d07", "#8f2c0b", "#c03c10", "#f2541b", "#f6784b", "#faa687", "#feeee8"]
+      },
+      "pure-paper": {
+        "role": "neutral",
+        "displayName": "Pure Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#222222", "#444444", "#686868", "#8e8e8e", "#b5b5b5", "#d8d8d8", "#efefef", "#ffffff"]
+      },
+      "anodized-chalk": {
+        "role": "neutral",
+        "displayName": "Anodized Chalk",
+        "canonical": "#f4f3ef",
+        "tonalRamp": ["#262523", "#464541", "#6c6a64", "#949189", "#bbb7ad", "#dbd8d0", "#ebe9e3", "#f4f3ef"]
+      },
+      "matte-aluminum": {
+        "role": "neutral",
+        "displayName": "Matte Aluminum",
+        "canonical": "#eae8e2",
+        "tonalRamp": ["#242320", "#42403b", "#64625b", "#8a877f", "#b0ada3", "#d1cec4", "#e1dfd8", "#eae8e2"]
+      },
+      "warm-stone": {
+        "role": "neutral",
+        "displayName": "Warm Stone",
+        "canonical": "#949286",
+        "tonalRamp": ["#1d1d1a", "#363530", "#525149", "#727066", "#949286", "#b2b0a6", "#d1cfc7", "#ecebe6"]
+      },
+      "hairline-ash": {
+        "role": "neutral",
+        "displayName": "Hairline Ash",
+        "canonical": "#d8d5cd",
+        "tonalRamp": ["#21201d", "#3c3a35", "#5b5851", "#7e7b72", "#a29e94", "#c2beb4", "#d0cdc4", "#d8d5cd"]
+      },
+      "hairline-graphite": {
+        "role": "neutral",
+        "displayName": "Hairline Graphite",
+        "canonical": "#bfbbb1",
+        "tonalRamp": ["#1f1e1b", "#383631", "#54524b", "#747168", "#969288", "#b1ada2", "#c8c4bb", "#e5e3dc"]
+      },
+      "graphite-ink": {
+        "role": "neutral",
+        "displayName": "Graphite Ink",
+        "canonical": "#121213",
+        "tonalRamp": ["#0b0b0c", "#121213", "#262628", "#434346", "#66666a", "#8e8e93", "#bcbcbf", "#e8e8ea"]
+      },
+      "matte-charcoal": {
+        "role": "neutral",
+        "displayName": "Matte Charcoal",
+        "canonical": "#242424",
+        "tonalRamp": ["#111111", "#242424", "#383838", "#525252", "#737373", "#999999", "#c2c2c2", "#ebebeb"]
+      },
+      "gunmetal-start": {
+        "role": "neutral",
+        "displayName": "Gunmetal Start",
+        "canonical": "#272729",
+        "tonalRamp": ["#121214", "#272729", "#3c3c40", "#55555a", "#76767c", "#9b9ba1", "#c4c4c9", "#ececef"]
+      },
+      "gunmetal-end": {
+        "role": "neutral",
+        "displayName": "Gunmetal End",
+        "canonical": "#5d5d5f",
+        "tonalRamp": ["#1c1c1e", "#343436", "#4b4b4e", "#5d5d5f", "#7d7d80", "#a1a1a5", "#c8c8cc", "#ededf0"]
+      },
+      "slate-ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "#52514e",
+        "tonalRamp": ["#171716", "#2c2b29", "#42413f", "#52514e", "#767571", "#9d9b96", "#c6c5c0", "#ecebe8"]
+      },
+      "matte-graphite": {
+        "role": "neutral",
+        "displayName": "Matte Graphite",
+        "canonical": "#0e0e10",
+        "tonalRamp": ["#09090a", "#0e0e10", "#1e1e21", "#35353a", "#55555c", "#7e7e86", "#b1b1b8", "#e4e4e8"]
+      },
+      "chalk-inverse": {
+        "role": "neutral",
+        "displayName": "Chalk Inverse",
+        "canonical": "#f2f1ed",
+        "tonalRamp": ["#252522", "#454440", "#696762", "#918e87", "#b8b5ad", "#d8d5ce", "#e8e6e0", "#f2f1ed"]
+      },
+      "mist-inverse": {
+        "role": "neutral",
+        "displayName": "Mist Inverse",
+        "canonical": "#cfcbc2",
+        "tonalRamp": ["#21201d", "#3c3a35", "#5a5750", "#7c7970", "#9f9b91", "#bdb9ae", "#cfcbc2", "#eae8e2"]
+      },
+      "pulse-green": {
+        "role": "semantic",
+        "displayName": "Pulse Green",
+        "canonical": "#1e8e3e",
+        "tonalRamp": ["#07240f", "#0e431d", "#15642b", "#1e8e3e", "#38ab58", "#6ac482", "#a5ddb4", "#e3f5e8"]
+      },
+      "signal-teal": {
+        "role": "semantic",
+        "displayName": "Signal Teal",
+        "canonical": "#027a9e",
+        "tonalRamp": ["#011f29", "#023d4f", "#025b76", "#027a9e", "#1d99bf", "#55b8d6", "#9ad6e8", "#e1f4fa"]
+      },
+      "cobalt-signal": {
+        "role": "semantic",
+        "displayName": "Cobalt Signal",
+        "canonical": "#2563eb",
+        "tonalRamp": ["#0a1a42", "#13327a", "#1c4bb3", "#2563eb", "#4c80f0", "#80a4f5", "#b6cbf9", "#e7effe"]
+      },
+      "amber-signal": {
+        "role": "semantic",
+        "displayName": "Amber Signal",
+        "canonical": "#d97706",
+        "tonalRamp": ["#331b02", "#613404", "#945005", "#b86406", "#d97706", "#eb9630", "#f5be75", "#fdf0dc"]
+      },
+      "coral-red": {
+        "role": "semantic",
+        "displayName": "Coral Red",
+        "canonical": "#dc2626",
+        "tonalRamp": ["#380909", "#691212", "#9e1b1b", "#dc2626", "#e85050", "#f18484", "#f8b9b9", "#fde8e8"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Bold uppercase Bento statement headline on the Anodized Mint panel." },
+      "headline": { "displayName": "Headline", "purpose": "Photographic bento headline and interior page H1 titles." },
+      "title": { "displayName": "Title", "purpose": "Product card titles and dark bento headings." },
+      "body": { "displayName": "Body", "purpose": "Product copy and UI descriptions within 44ch-65ch." },
+      "label": { "displayName": "Mono Label", "purpose": "Nav items, pill CTA labels, SKUs, #STOCK REAL tags, spec keys." },
+      "numeric": { "displayName": "Tabular Numeric", "purpose": "USD prices, stock counters, and totals with tabular-nums." }
+    },
+    "shadows": [
+      { "name": "subtle-hairline", "value": "0 1px 2px rgba(18,18,19,.05), 0 0 0 1px rgba(18,18,19,.04)", "purpose": "Quiet resting definition on catalog cards." },
+      { "name": "interactive-lift", "value": "0 2px 6px -1px rgba(18,18,19,.07), 0 1px 2px -1px rgba(18,18,19,.04)", "purpose": "Hover response on .store-card-hover cards and mobile drawer." },
+      { "name": "gunmetal-surface", "value": "linear-gradient(90deg, #272729 0%, #5d5d5f 100%)", "purpose": "Directional metallic gradient for dark bento photo tiles and hardware scrims." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Mechanical detent curve for card lift, pill presses, and arrow micro-shifts." },
+      { "name": "duration-enter", "value": "160ms", "purpose": "Hover and overlay enter duration." },
+      { "name": "duration-exit", "value": "120ms", "purpose": "Exit and release duration." }
+    ],
+    "breakpoints": [
+      { "name": "mobile-floor", "value": "390px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "container-max", "value": "1360px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button-in-Button Light Pill",
+      "kind": "button",
+      "refersTo": "button-pill-light",
+      "description": "Signature pill CTA on the Anodized Mint bento tile with a flush circular trailing icon.",
+      "html": "<button class=\"ds-bib-light\" type=\"button\"><span>EXPLORAR CATÁLOGO</span><span class=\"ds-bib-circle\" aria-hidden=\"true\">↓</span></button>",
+      "css": ".ds-bib-light { display: inline-flex; align-items: center; justify-content: space-between; gap: 16px; height: 44px; padding: 6px 6px 6px 20px; border: 1px solid transparent; border-radius: 9999px; background: #ffffff; color: #121213; font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 510; letter-spacing: 0.1em; cursor: pointer; transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms; } .ds-bib-light:hover { background: #f4f3ef; } .ds-bib-light:active { transform: scale(0.985); } .ds-bib-light:focus-visible { outline: 2px solid #ea4b14; outline-offset: 2px; } .ds-bib-circle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9999px; background: #242424; color: #ffffff; font-size: 13px; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-bib-light:hover .ds-bib-circle { transform: translateY(1px); }"
+    },
+    {
+      "name": "Circular Corner Action",
+      "kind": "button",
+      "refersTo": "button-circle-light",
+      "description": "38px circular diagonal-arrow action seated in the top-right corner of dark bento tiles.",
+      "html": "<a class=\"ds-circle-act\" href=\"#\" aria-label=\"Abrir sección\">↗</a>",
+      "css": ".ds-circle-act { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9999px; background: #ffffff; color: #121213; font-family: var(--font-mono, monospace); font-size: 15px; text-decoration: none; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms; } .ds-circle-act:hover { transform: translate(1px, -1px) scale(1.04); background: #f4f3ef; } .ds-circle-act:focus-visible { outline: 2px solid #ea4b14; outline-offset: 2px; }"
+    },
+    {
+      "name": "Bento Mint Statement Tile",
+      "kind": "card",
+      "refersTo": "bento-mint",
+      "description": "Top-right asymmetric bento panel carrying the condensed uppercase hardware thesis (Barlow Condensed 700) and paired Button-in-Button CTAs.",
+      "html": "<section class=\"ds-bento-mint\"><h2 class=\"ds-bento-h2\">ELEVA TU EQUIPO CON HARDWARE DE PRECISIÓN</h2><div class=\"ds-bento-actions\"><button class=\"ds-bib-light\" type=\"button\"><span>EXPLORAR CATÁLOGO</span><span class=\"ds-bib-circle\">↓</span></button><button class=\"ds-bib-outline\" type=\"button\"><span>ARMAR PC</span><span class=\"ds-bib-circle-outline\">→</span></button></div></section>",
+      "css": ".ds-bento-mint { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 28px; border-radius: 24px; background: #bee0d0; color: #121213; font-family: \"Barlow Condensed\", var(--font-sans, \"Inter Variable\", system-ui, sans-serif); } .ds-bento-h2 { margin: 0; font-size: 36px; font-weight: 700; line-height: 0.98; letter-spacing: -0.015em; text-transform: uppercase; max-width: 18ch; } .ds-bento-actions { display: flex; flex-wrap: wrap; gap: 10px; } .ds-bib-light, .ds-bib-outline { display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; height: 44px; padding: 6px 6px 6px 18px; border-radius: 9999px; font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: 0.08em; cursor: pointer; } .ds-bib-light { border: 1px solid transparent; background: #ffffff; color: #121213; } .ds-bib-outline { border: 1px solid #121213; background: transparent; color: #121213; } .ds-bib-circle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9999px; background: #242424; color: #ffffff; } .ds-bib-circle-outline { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9999px; border: 1px solid #121213; color: #121213; }"
+    },
+    {
+      "name": "Gunmetal Gradient Hardware Tile",
+      "kind": "card",
+      "refersTo": "bento-charcoal",
+      "description": "Bottom-right bento tile using the directional Gunmetal Graphite gradient (#272729 -> #5d5d5f) and mono statement.",
+      "html": "<article class=\"ds-bento-gunmetal\"><a class=\"ds-circle-dark\" href=\"#\" aria-label=\"Ver disponibilidad\">↗</a><p class=\"ds-gunmetal-copy\">Sin stock fantasma ni demoras ocultas: existencias reales en USD y reposición con fecha clara.</p><span class=\"ds-gunmetal-tag\">#STOCK REAL</span></article>",
+      "css": ".ds-bento-gunmetal { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 200px; padding: 24px; border-radius: 24px; background: linear-gradient(90deg, #272729 0%, #5d5d5f 100%); color: #f2f1ed; font-family: var(--font-mono, monospace); } .ds-circle-dark { align-self: flex-end; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9999px; background: #121213; color: #ffffff; text-decoration: none; } .ds-gunmetal-copy { margin: 0; font-size: 13px; line-height: 1.5; color: #f2f1ed; } .ds-gunmetal-tag { font-size: 12px; font-weight: 590; letter-spacing: 0.1em; color: #ffffff; }"
+    },
+    {
+      "name": "Minimal Showroom Header",
+      "kind": "nav",
+      "refersTo": "button-circle-dark",
+      "description": "Pure Paper single-row header with lowercase wordmark, dot-separated mono links, and circular actions.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-nav-wordmark\" href=\"#\">pcmasterpiece</a><nav class=\"ds-nav-links\"><a class=\"ds-nav-link ds-nav-active\" href=\"#\">CATÁLOGO</a><span class=\"ds-dot\" aria-hidden=\"true\">·</span><a class=\"ds-nav-link\" href=\"#\">CATEGORÍAS</a><span class=\"ds-dot\" aria-hidden=\"true\">·</span><a class=\"ds-nav-link\" href=\"#\">ENSAMBLAJE</a><span class=\"ds-dot\" aria-hidden=\"true\">·</span><a class=\"ds-nav-link\" href=\"#\">MIS PEDIDOS</a></nav><div class=\"ds-nav-icons\"><a class=\"ds-icon-outline\" href=\"#\" aria-label=\"Perfil y acceso\">U</a><a class=\"ds-icon-dark\" href=\"#\" aria-label=\"Carrito\">C</a></div></header>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; padding: 0 24px; border-bottom: 1px solid #d8d5cd; background: #ffffff; font-family: var(--font-sans, \"Inter Variable\", system-ui, sans-serif); } .ds-nav-wordmark { font-size: 18px; font-weight: 700; letter-spacing: -0.04em; color: #121213; text-decoration: none; } .ds-nav-links { display: flex; align-items: center; gap: 14px; font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: 0.1em; } .ds-nav-link { color: #52514e; text-decoration: none; } .ds-nav-active { color: #121213; text-decoration: underline; text-decoration-color: #c83e0b; text-decoration-thickness: 2px; text-underline-offset: 6px; } .ds-dot { color: #bfbbb1; } .ds-nav-icons { display: flex; gap: 8px; } .ds-icon-outline, .ds-icon-dark { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9999px; font-family: var(--font-mono, monospace); font-size: 12px; text-decoration: none; } .ds-icon-outline { border: 1px solid #bfbbb1; background: #ffffff; color: #121213; } .ds-icon-dark { background: #242424; color: #ffffff; }"
+    },
+    {
+      "name": "Catalog Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Full-pill recessed chalk search field paired with explicit accessible label.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-search\">Buscar productos</label><input id=\"ds-search\" class=\"ds-input-search\" type=\"search\" placeholder=\"Procesadores, memorias, tarjetas gráficas…\" /></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; max-width: 360px; } .ds-field-label { font-family: var(--font-sans, \"Inter Variable\", system-ui, sans-serif); font-size: 12px; font-weight: 510; color: #52514e; } .ds-input-search { height: 42px; width: 100%; padding: 0 16px; border: 1px solid #bfbbb1; border-radius: 9999px; background: #f4f3ef; color: #121213; font-size: 14px; } .ds-input-search:focus-visible { outline: 2px solid #ea4b14; outline-offset: 2px; background: #ffffff; }"
+    },
+    {
+      "name": "Machined Technical Specifications Bar",
+      "kind": "custom",
+      "refersTo": "spec-bar",
+      "description": "PDP strip anchoring a Matte Graphite title block beside hairline-divided monospace spec cells.",
+      "html": "<section class=\"ds-spec-bar\"><div class=\"ds-spec-anchor\"><span class=\"ds-spec-eyebrow\">FICHA HARDWARE</span><strong class=\"ds-spec-heading\">ESPECIFICACIONES TÉCNICAS</strong></div><div class=\"ds-spec-cell\"><span class=\"ds-spec-key\">SKU</span><strong class=\"ds-spec-val\">GPU-4070</strong></div><div class=\"ds-spec-cell\"><span class=\"ds-spec-key\">DISPONIBILIDAD</span><strong class=\"ds-spec-val\">6 uds.</strong></div><div class=\"ds-spec-cell\"><span class=\"ds-spec-key\">GARANTÍA</span><strong class=\"ds-spec-val\">1 año</strong></div></section>",
+      "css": ".ds-spec-bar { display: grid; grid-template-columns: 190px repeat(3, 1fr); overflow: hidden; border: 1px solid #d8d5cd; border-radius: 18px; background: #ffffff; font-family: var(--font-sans, \"Inter Variable\", system-ui, sans-serif); } .ds-spec-anchor { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 18px 20px; background: #0e0e10; color: #f2f1ed; } .ds-spec-eyebrow { font-family: var(--font-mono, monospace); font-size: 10px; letter-spacing: 0.14em; color: #f2541b; } .ds-spec-heading { font-size: 13px; font-weight: 590; letter-spacing: 0.05em; } .ds-spec-cell { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 16px 20px; border-left: 1px solid #d8d5cd; } .ds-spec-key { font-family: var(--font-mono, monospace); font-size: 10px; letter-spacing: 0.12em; color: #52514e; } .ds-spec-val { font-family: var(--font-mono, monospace); font-size: 14px; font-weight: 590; font-variant-numeric: tabular-nums; color: #121213; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Machined Bento Showroom",
+    "overview": "PcMasterPiece opens as a crisp, tightly framed architectural bento grid on Pure Paper (`#ffffff`) and Anodized Chalk (`#f4f3ef`), grounded in `@usalyt/ui` Graphite (`src/app/globals.css`). Instead of a conventional single-banner hero, the homepage first viewport locks into an asymmetric 4-tile editorial bento: a full-height studio photography feature on the left paired with a bold Anodized Mint (`#bee0d0`) statement tile on top right and two high-contrast dark tiles (Matte Charcoal `#242424` and a Gunmetal Graphite gradient `#272729 → #5d5d5f`) below.\n\nBelow the fold and across PDP, Cart, Checkout, and Orders, the system preserves the same gallery precision—clean 1px hairlines, tabular monospace hardware specs, and WCAG AA calibrated semantic telemetry for live Go stock and async order states.",
+    "keyCharacteristics": [
+      "Asymmetric 4-tile first-viewport Bento Hero framed cleanly inside a crisp white/chalk showroom shell",
+      "Committed Anodized Mint editorial hero tile paired with Matte Charcoal and Gunmetal Graphite Gradient (#272729 -> #5d5d5f) hardware tiles",
+      "Button-in-Button pill CTAs (pill body housing a flush circular trailing icon) and 38px circular corner action buttons",
+      "Offline-safe Inter Variable + Berkeley Mono / JetBrains Mono editorial contrast and tabular-nums currency",
+      "Strict PcMasterPiece standalone public branding (PRODUCT.md), zero neon gaming cliches or fabricated ratings"
+    ],
+    "rules": [
+      {
+        "name": "The Committed Field Rule",
+        "body": "Anodized Mint (#bee0d0) and the Gunmetal Graphite Gradient (#272729 -> #5d5d5f) belong to whole architectural bento tiles—never scattered as tiny decorative pills or random neon gradients.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Functional Focus Rule",
+        "body": "Keyboard focus and active navigation marks always use Signal Orange (#ea4b14 / #c83e0b) so interaction state reads unmistakably against chalk, mint, and charcoal surfaces.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Currency Rule",
+        "body": "Every price, quantity, stock count, and order total renders in monospace with tabular-nums.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Surfaces are flat at rest; shadows respond only to interaction—never add heavy drop shadows to bento tiles or static cards.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do build the homepage first viewport as the asymmetric 4-tile bento (50/50 photo left; Mint top-right; Charcoal + Gunmetal gradient bottom-right) with 24px corners and 14px gaps.",
+      "Do use ButtonLink (src/features/shell/button-link.tsx) for button-styled links in Server Components and explicit <label htmlFor> + id on every @usalyt/ui/input.",
+      "Do render every USD price, SKU, stock count, and total in monospace tabular-nums from Go, keeping 0 axe-core WCAG 2.2 AA violations.",
+      "Do keep public copy strictly under PcMasterPiece (PRODUCT.md) with local studio visuals under public/images/ (src/features/catalog/media.ts)."
+    ],
+    "donts": [
+      "Don't use <Button asChild> in Server Components (triggers React 19 hydration mismatches) or override --font-sans with Arial/Helvetica.",
+      "Don't use arbitrary neon/rainbow gradients—only the defined Gunmetal Graphite Gradient (#272729 -> #5d5d5f) is permitted on dark showcase tiles.",
+      "Don't hardcode fixture product names outside <Catalog>, fabricate testimonials/ratings, or modify frozen repo-root src/."
+    ]
+  }
+}
