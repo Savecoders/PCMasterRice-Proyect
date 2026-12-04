@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/catalog/application"
+	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
 )
 
 func TestCatalogJSONContract(t *testing.T) {

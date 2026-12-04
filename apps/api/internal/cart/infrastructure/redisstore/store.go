@@ -8,7 +8,7 @@ import (
 	"errors"
 	"time"
 
-	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/cart/application"
+	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	"github.com/redis/go-redis/v9"
 )
 

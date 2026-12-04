@@ -5,7 +5,7 @@ import (
 	"errors"
 	"regexp"
 
-	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/cart/application"
+	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 )
 
 var (

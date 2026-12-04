@@ -1,4 +1,4 @@
-module github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api
+module github.com/Savecoders/PCMasterRice-Proyect/apps/api
 
 go 1.27.4
 

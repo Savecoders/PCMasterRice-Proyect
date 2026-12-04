@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/application"
-	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/infrastructure/postgres"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/infrastructure/postgres"
 )
 
 const exchange = "tecnosmart.ecommerce.events"

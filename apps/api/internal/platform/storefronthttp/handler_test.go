@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/cart/application"
-	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/catalog/application"
-	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/application"
+	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
+	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
+	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
 )
 
 type fakeCatalog struct {

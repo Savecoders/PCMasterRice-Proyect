@@ -7,8 +7,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/httpserver"
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/platform/storefrontdemo"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/httpserver"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/storefrontdemo"
 )
 
 func main() {

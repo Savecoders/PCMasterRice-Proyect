@@ -1,7 +1,7 @@
 package domain_test
 
 import (
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/ecommerce-api/internal/orders/domain"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/domain"
 	"testing"
 )
 
