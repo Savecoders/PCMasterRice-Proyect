@@ -8,6 +8,9 @@ colors:
   signal-orange-focus: "#ea4b14"
   signal-orange-dark: "#f2541b"
   pure-paper: "#ffffff"
+  auth-canvas: "#f5f5f4"
+  auth-obsidian: "#0b0b0d"
+  auth-panel: "#272729"
   anodized-chalk: "#f4f3ef"
   matte-aluminum: "#eae8e2"
   warm-stone: "#949286"
@@ -69,6 +72,7 @@ rounded:
   lg: "12px"
   card: "18px"
   bento: "24px"
+  auth-showcase: "28px"
   full: "9999px"
 spacing:
   xs: "4px"
@@ -142,6 +146,16 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.card}"
     padding: "16px 20px"
+  auth-showcase-panel:
+    backgroundColor: "{colors.auth-obsidian}"
+    textColor: "{colors.pure-paper}"
+    rounded: "{rounded.auth-showcase}"
+    padding: "44px"
+  button-social-circle:
+    backgroundColor: "{colors.pure-paper}"
+    textColor: "{colors.graphite-ink}"
+    rounded: "{rounded.full}"
+    size: "48px"
 ---
 
 # Design System: PcMasterPiece
@@ -170,9 +184,9 @@ Committed neutral showroom palette anchored by Pure Paper, Matte Charcoal, one e
 - **Signal Orange** (`colors.signal-orange`, focus `colors.signal-orange-focus`, dark-surface `colors.signal-orange-dark`): Keyboard `focus-visible` ring (`2px solid`), active link underline, and micro hardware eyebrows (≤10% of any viewport).
 
 ### Neutral & Surface Gradient
-- **Pure Paper** (`colors.pure-paper`) & **Anodized Chalk** (`colors.anodized-chalk`): Outer showroom frame/topbar, cards, and catalog canvas; **Matte Aluminum** (`colors.matte-aluminum`) for studio stages; **Warm Stone** (`colors.warm-stone`) for full-bleed photographic backdrops.
+- **Pure Paper** (`colors.pure-paper`) & **Anodized Chalk** (`colors.anodized-chalk`): Outer showroom frame/topbar, cards, and catalog canvas; **Auth Canvas** (`--surface-auth-canvas`, `#f5f5f4`) for full-bleed `/sign-in` and `/register` pages; **Matte Aluminum** (`colors.matte-aluminum`) for studio stages; **Warm Stone** (`colors.warm-stone`) for full-bleed photographic backdrops.
 - **Hairline Ash** (`colors.hairline-ash`) & **Hairline Graphite** (`colors.hairline-graphite`): `1px` structural borders and input/hover contours.
-- **Graphite Ink** (`colors.graphite-ink`) & **Matte Charcoal** (`colors.matte-charcoal`): Primary typography, dark bento tile, circular icon buttons, and pill CTAs; **Slate Ink** (`colors.slate-ink`) for muted copy.
+- **Graphite Ink** (`colors.graphite-ink`) & **Matte Charcoal** (`colors.matte-charcoal`): Primary typography, dark bento tile, circular icon buttons, and pill CTAs; **Auth Obsidian** (`--surface-auth-obsidian`, `#0b0b0d`) & **Auth Panel** (`--surface-auth-panel`, `#272729`) for the split-screen auth showcase and sculpted notched highlight card; **Slate Ink** (`colors.slate-ink`) for muted copy.
 - **Gunmetal Graphite Gradient** (`linear-gradient(90deg, #272729 0%, #5d5d5f 100%)` from `colors.gunmetal-start` to `colors.gunmetal-end`): Dark metallic backdrop and photographic scrim for the bottom-right bento tile and inverted hardware cards; paired with **Chalk Inverse** (`colors.chalk-inverse`) and **Mist Inverse** (`colors.mist-inverse`).
 
 ### Semantic Telemetry
@@ -211,6 +225,7 @@ Centered `1360px` container (`src/app/layout.tsx`, `16px/24px/40px` padding). Ac
   - **Right column (vertical split `1.06fr / 0.94fr`):** Top row is the full-width **Anodized Mint** statement tile with bold condensed uppercase headline (`ELEVA TU EQUIPO CON HARDWARE DE PRECISIÓN`) and two bottom **Button-in-Button** pill CTAs (`EXPLORAR CATÁLOGO ↓`, `ARMAR PC`); bottom row splits `50% / 50%` into a **Matte Charcoal** tile (top-right white `↗` circle + mono callout + hairline rule + bold title) and a **Gunmetal Gradient** dark-studio GPU hardware tile (`tile-gunmetal-gpu.jpg`, top-right dark `↗` circle + mono statement + bottom `#STOCK REAL` tag).
   - **Mobile (`< 768px`):** Collapses cleanly to a single-column stack (`grid-cols-1`, `gap-3.5`) with zero horizontal overflow at `390×844`.
 - **Catalog, PDP & Cart:** Search + category pills directly below the hero; `1/2/3`-col product grid (`24px` gap, bottom-pinned price footers); PDP `1.08fr/0.92fr` + 5-col spec bar; Cart `1.55fr/1fr`.
+- **Auth Split-Screen (`/sign-in`, `/register`):** `AppShell` (`src/features/shell/app-shell.tsx`) hides the global storefront navbar and footer on auth routes so `<main id="main">` owns a full-bleed `#f5f5f4` viewport. Desktop renders an asymmetric `0.9fr / 1.1fr` split (`max-w-[1280px]`): narrow `390px` left form column topped by `<BrandLockup />` and circular `48px` Google/LinkedIn/Facebook CTAs; right `28px`-rounded Auth Obsidian showcase (`#0b0b0d`) carrying `<BrandMonolith />`, diagonal Gunmetal Graphite light slashes, and a `#272729` sculpted notched highlight card with real local hardware thumbnails (`gpu-4060.jpg`, `cpu-7600.jpg`, `ram-32g.jpg`, `+3`). Collapses cleanly to the single-column form below `768px`.
 
 ## Elevation & Depth
 
@@ -229,7 +244,7 @@ Generous `24px` corners (`rounded-[24px]`) unify all 4 hero bento tiles and oute
 
 ## Components
 
-Built on `@usalyt/ui@0.0.2` (`Button`, `Card`, `Badge`, `Input`, `Alert`, `AspectRatio`, `Separator`, `Skeleton`) and `src/features/shell/button-link.tsx` (`ButtonLink`).
+Built on `@usalyt/ui@0.0.2` (`Button`, `Card`, `Badge`, `Input`, `Label`, `Checkbox`, `Alert`, `AspectRatio`, `Separator`, `Skeleton`), `src/features/shell/button-link.tsx` (`ButtonLink`), and `src/features/auth/brand-logo.tsx` (`BrandPrismMark`, `BrandLockup`, `BrandMonolith`).
 
 ### Buttons (Button-in-Button & Circular Actions)
 - **Button-in-Button Pill (`44px` height, `9999px`):** White or Matte Charcoal pill (`padding: 6px 6px 6px 20px`) with uppercase mono text on the left and a flush `32×32px` circular icon well (`↓`, `→`, or outline icon) on the right; active press `scale(0.985)`, `2px` Signal Orange focus ring.

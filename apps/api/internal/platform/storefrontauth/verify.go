@@ -17,7 +17,7 @@ const (
 )
 
 var ErrUnauthorized = errors.New("invalid storefront credential")
-var socialSubject = regexp.MustCompile(`^social-(google|github)-[a-f0-9]{64}$`)
+var socialSubject = regexp.MustCompile(`^social-(google|linkedin|facebook)-[a-f0-9]{64}$`)
 var customerSubject = regexp.MustCompile(`^customer-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$`)
 
 type Verifier struct {

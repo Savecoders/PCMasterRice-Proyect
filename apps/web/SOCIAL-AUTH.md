@@ -9,11 +9,12 @@ that private directory and the local auth secret to preserve accounts across
 restarts. Next.js accesses Better Auth over the launcher's private local
 socket, not through a database connection.
 
-Google and GitHub are optional. To enable either method locally:
+Google, LinkedIn, and Facebook are optional. To enable any method locally:
 
 1. Register a web OAuth client with each provider you want to enable. Use the
-   exact origin in `BETTER_AUTH_URL` and append `/api/auth/callback/google` or
-   `/api/auth/callback/github`. Open the storefront on that same origin.
+   exact origin in `BETTER_AUTH_URL` and append `/api/auth/callback/google`,
+   `/api/auth/callback/linkedin`, or `/api/auth/callback/facebook`. Open the
+   storefront on that same origin.
 2. Set `COMMERCE_AUTH_MODE=social` in both `apps/web/.env.local` and `apps/api/.env`.
    Keep `COMMERCE_DEMO=1` so the local commerce routes stay enabled.
 3. Set the client ID and secret for each enabled provider in the storefront

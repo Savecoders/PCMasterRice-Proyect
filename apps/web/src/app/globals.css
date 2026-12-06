@@ -39,6 +39,9 @@
 :root {
   --font-display: "Barlow Condensed", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --surface-paper: #ffffff;
+  --surface-auth-canvas: #f5f5f4;
+  --surface-auth-obsidian: #0b0b0d;
+  --surface-auth-panel: #272729;
   --surface-bento-mint: #bee0d0;
   --surface-bento-mint-deep: #96cbb2;
   --surface-bento-charcoal: #242424;

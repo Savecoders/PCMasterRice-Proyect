@@ -82,9 +82,9 @@ test("fixture and provider aliases are not normal credential emails", () => {
 });
 
 test("provider sessions only resolve while their provider is enabled", () => {
-  const owner = "social-github-" + "a".repeat(64);
+  const owner = "social-linkedin-" + "a".repeat(64);
   const identity = { id: "unused", email: owner + "@social.storefront.invalid" };
   assert.equal(customerSubject(identity), null);
   assert.equal(customerSubject(identity, ["google"]), null);
-  assert.equal(customerSubject(identity, ["github"]), owner);
+  assert.equal(customerSubject(identity, ["linkedin"]), owner);
 });

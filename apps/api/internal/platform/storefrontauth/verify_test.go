@@ -76,7 +76,7 @@ func TestRequiresStrongConfiguredKey(t *testing.T) {
 func TestCustomerCredentialIsolation(t *testing.T) {
 	key := strings.Repeat("s", 48)
 	customer := "customer-71aa1feb-0241-4d33-a241-d093ed7cf553"
-	provider := "social-github-" + strings.Repeat("a", 64)
+	provider := "social-linkedin-" + strings.Repeat("a", 64)
 	for _, tc := range []struct {
 		name, subject              string
 		social, fixtures, accepted bool
@@ -121,14 +121,18 @@ func TestVerifyIsolatesSocialAndDemoCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	owner := "social-google-" + strings.Repeat("a", 64)
+	googleOwner := "social-google-" + strings.Repeat("a", 64)
+	linkedinOwner := "social-linkedin-" + strings.Repeat("b", 64)
+	facebookOwner := "social-facebook-" + strings.Repeat("c", 64)
 	for _, tc := range []struct {
 		name, subject, want string
 		verifier            *Verifier
 	}{
-		{"social owner", owner, owner, social},
+		{"google social owner", googleOwner, googleOwner, social},
+		{"linkedin social owner", linkedinOwner, linkedinOwner, social},
+		{"facebook social owner", facebookOwner, facebookOwner, social},
 		{"unrecognized provider", "social-other-" + strings.Repeat("a", 64), "", social},
-		{"default mode rejects social", owner, "", demo},
+		{"default mode rejects social", googleOwner, "", demo},
 		{"social mode rejects demo", "demo-shopper", "", social},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

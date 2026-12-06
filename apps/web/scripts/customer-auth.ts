@@ -31,7 +31,7 @@ function openPrivateDatabase(path: string) {
 export async function startCustomerAuth(databasePath: string, env: Readonly<Record<string, string | undefined>> = process.env) {
   const { origin, secret } = localAuthConfig(env);
   const host = new URL(origin).host;
-  const { google, github } = socialMode(env) ? socialAuthConfig(env).credentials : {};
+  const { google, linkedin, facebook } = socialMode(env) ? socialAuthConfig(env).credentials : {};
   const database = openPrivateDatabase(databasePath);
   const socketDir = mkdtempSync(join(tmpdir(), "pcm-auth-"));
   const socketPath = join(socketDir, "auth.sock");
@@ -57,9 +57,17 @@ export async function startCustomerAuth(databasePath: string, env: Readonly<Reco
           ...google,
           mapProfileToUser: profile => ({ email: socialEmail("google", profile.sub), name: "Google", image: undefined }),
         },
-        github: github && {
-          ...github,
-          mapProfileToUser: profile => ({ email: socialEmail("github", profile.id), name: "GitHub", image: undefined }),
+        linkedin: linkedin && {
+          ...linkedin,
+          mapProfileToUser: profile => ({ email: socialEmail("linkedin", profile.sub), name: "LinkedIn", image: undefined }),
+        },
+        facebook: facebook && {
+          ...facebook,
+          mapProfileToUser: profile => ({
+            email: socialEmail("facebook", "sub" in profile ? profile.sub : profile.id),
+            name: "Facebook",
+            image: undefined,
+          }),
         },
       },
     });

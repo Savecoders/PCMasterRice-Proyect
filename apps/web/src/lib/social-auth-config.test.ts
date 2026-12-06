@@ -10,28 +10,44 @@ const localEnv = {
   COMMERCE_API_SECRET: 'b0bcde123456789-ABCDEF-Uvwxyzzz!!',
   GOOGLE_CLIENT_ID: 'fixture-google-id',
   GOOGLE_CLIENT_SECRET: 'fixture-google-credential',
-  GITHUB_CLIENT_ID: 'fixture-github-id',
+  LINKEDIN_CLIENT_ID: 'fixture-linkedin-id',
+  FACEBOOK_CLIENT_ID: 'fixture-facebook-id',
 };
 
 test('only configured providers are enabled, and never by default', () => {
   assert.deepEqual(publicSocialProviders(localEnv), []);
   assert.deepEqual(publicSocialProviders({ ...localEnv, COMMERCE_AUTH_MODE: 'social' }), ['google']);
+  assert.deepEqual(
+    publicSocialProviders({
+      ...localEnv,
+      COMMERCE_AUTH_MODE: 'social',
+      LINKEDIN_CLIENT_SECRET: 'fixture-linkedin-secret',
+      FACEBOOK_CLIENT_SECRET: 'fixture-facebook-secret',
+    }),
+    ['google', 'linkedin', 'facebook'],
+  );
   assert.deepEqual(publicSocialProviders({ ...localEnv, COMMERCE_AUTH_MODE: 'social', COMMERCE_DEMO: '0' }), []);
 });
 
 test('the same provider account has a stable pseudonymous owner, isolated from other identities', () => {
   const google = socialSubjectForEmail(socialEmail('google', '42'));
+  const linkedin = socialSubjectForEmail(socialEmail('linkedin', '42'));
+  const facebook = socialSubjectForEmail(socialEmail('facebook', '42'));
   assert.match(google ?? '', /^social-google-[0-9a-f]{64}$/);
+  assert.match(linkedin ?? '', /^social-linkedin-[0-9a-f]{64}$/);
+  assert.match(facebook ?? '', /^social-facebook-[0-9a-f]{64}$/);
   assert.equal(google, socialSubjectForEmail(socialEmail('google', '42')));
   assert.notEqual(google, socialSubjectForEmail(socialEmail('google', '43')));
-  assert.notEqual(google, socialSubjectForEmail(socialEmail('github', 42)));
+  assert.notEqual(google, linkedin);
+  assert.notEqual(linkedin, facebook);
   assert.equal(socialSubjectForEmail('demo-shopper'), null);
   assert.throws(() => socialEmail('google', ''));
 });
 
 test('social initiation accepts only an enabled provider and approved application redirects', () => {
   assert.equal(socialSignInBody({ provider: 'google', callbackURL: '/cart', errorCallbackURL: '/sign-in?social=error' }, ['google']), true);
-  assert.equal(socialSignInBody({ provider: 'github', callbackURL: '/cart' }, ['google']), false);
+  assert.equal(socialSignInBody({ provider: 'linkedin', callbackURL: '/cart' }, ['google']), false);
+  assert.equal(socialSignInBody({ provider: 'facebook', callbackURL: '/cart' }, ['facebook']), true);
   assert.equal(socialSignInBody({ provider: 'google', callbackURL: '/orders', errorCallbackURL: '/register?next=%2Forders&social=error' }, ['google']), true);
   assert.equal(socialSignInBody({ provider: 'google', callbackURL: '/orders', errorCallbackURL: '/sign-in?social=error' }, ['google']), false);
   assert.equal(socialSignInBody({ provider: 'google', callbackURL: '//elsewhere.invalid' }, ['google']), false);
