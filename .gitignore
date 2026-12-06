@@ -12,3 +12,9 @@ odd
 .codex/
 .impeccable/
 node_modules
+
+.agents
+agent
+.claude
+.opencode
+

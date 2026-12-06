@@ -5,6 +5,14 @@ import { requestFixtureSignIn, signInFixture as signIn } from "./fixture-session
 test.skip(!process.env.STOREFRONT_TEST_URL, "Use the disposable storefront runner.");
 const confirmedOrder = "/orders/10000000-0000-4000-8000-000000000001";
 const rejectedOrder = "/orders/10000000-0000-4000-8000-000000000002";
+const paidOrder = "/orders/10000000-0000-4000-8000-000000000003";
+
+async function scanWcag(page: Page, screen: string) {
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect.soft(result.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })), screen).toEqual([]);
+}
 
 test("browses Go data, persists the cart, creates an unpaid order and isolates accounts", async ({ page, browser, baseURL }) => {
   const browserErrors: string[] = [];
@@ -35,13 +43,22 @@ test("browses Go data, persists the cart, creates an unpaid order and isolates a
   await expect(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true }).first()).toBeVisible();
   await page.reload();
   await expect(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true }).first()).toBeVisible();
+  await scanWcag(page, "Nonempty cart");
   await page.goto("/checkout");
-  await page.getByRole("button", { name: "Crear pedido de prueba" }).click();
+  const placeOrder = page.getByRole("button", { name: "Crear pedido de prueba" });
+  await expect(placeOrder).toBeEnabled();
+  await scanWcag(page, "Demo checkout");
+  await placeOrder.click();
   await expect(page).toHaveURL(/\/orders\/[\da-f-]+$/);
   const created = new URL(page.url()).pathname;
   await expect(page.getByText(/procesando.*pago|pago.*pendiente|pago en proceso/i).first()).toBeVisible();
   await page.reload();
   await expect(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true }).first()).toBeVisible();
+  await page.goto(paidOrder);
+  await expect(page.getByRole("heading", { name: "Seguimiento de pedido" })).toBeVisible();
+  await expect(page.getByText("Pagado · pendiente de preparación", { exact: true })).toBeVisible();
+  await expect(page.getByText("El pago está registrado; la preparación sigue pendiente.", { exact: true })).toBeVisible();
+  await scanWcag(page, "Paid order tracking");
   await page.goto(confirmedOrder);
   await expect(page.getByText(/confirmado/i).first()).toBeVisible();
   await page.goto(rejectedOrder);
@@ -101,15 +118,20 @@ test("catalog reflows on a narrow viewport and passes automated WCAG checks", as
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("button", { name: "Buscar", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
-  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  expect(result.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
+  await scanWcag(page, "Narrow catalog");
   const menu = page.getByRole("button", { name: "Menú" });
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");
-  await expect.poll(() => page.evaluate(() => Number(document.documentElement.dataset.vitalLCP))).toBeGreaterThan(0);
-  const metrics = await page.evaluate(() => {
-    const { vitalCLS, vitalLCP, vitalINP } = document.documentElement.dataset;
-    return { LCP: Number(vitalLCP), CLS: vitalCLS ?? null, INP: vitalINP ?? null };
-  });
-  console.log("Local browser sample:", JSON.stringify(metrics));
+  const metrics = await page.waitForFunction(() => {
+    const { vitalLCP, vitalCLS, vitalINP } = document.documentElement.dataset;
+    const lcpMs = Number(vitalLCP || NaN);
+    const cls = Number(vitalCLS || NaN);
+    const inpMs = Number(vitalINP || NaN);
+    return Number.isFinite(lcpMs) && lcpMs > 0 &&
+      Number.isFinite(cls) && cls >= 0 && Number.isFinite(inpMs) && inpMs >= 0
+      ? { lcpMs, cls, inpMs }
+      : null;
+  }, undefined, { timeout: 10_000 });
+  console.log("Local catalog vitals (Chromium, 390x844, menu click):", JSON.stringify(await metrics.jsonValue()));
+  await metrics.dispose();
 });

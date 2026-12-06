@@ -25,6 +25,8 @@ pnpm dev
 
 Open `http://127.0.0.1:3000`. Browsing is public. Customers can register with email and password without provider credentials. Google and GitHub are [optional sign-in methods](SOCIAL-AUTH.md).
 
+If the catalog does not load, check `curl --fail 'http://127.0.0.1:8080/v1/catalog?page=1'`. A working `/healthz` with a 404 on the catalog means the Go server can be reached but its storefront routes are disabled. Stop the health-only process and use `make dev` (or `make up`, then `make api`) from the root. If you kept an existing `apps/api/.env`, verify that it sets `COMMERCE_DEMO=1`.
+
 - `make down` stops Postgres and Redis.
 - `make reset-db` wipes the Postgres volume and reapplies migrations + seed fixtures.
 - Prices and availability come from Go; only Go reads PostgreSQL or Redis. Private demo routes require a separate short-lived HS256 server credential (`COMMERCE_API_SECRET`), distinct from `BETTER_AUTH_SECRET`.
@@ -43,5 +45,6 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/playwright" pnpm exec playwright install -
 
 # Repository root (runs isolated disposable Postgres + Redis + Go -race + Playwright WCAG 2.2 AA)
 cd ../..
+bash tests/dev-startup.sh
 make test-e2e
 ```
