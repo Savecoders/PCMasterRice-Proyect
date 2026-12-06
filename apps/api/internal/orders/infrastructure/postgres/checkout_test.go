@@ -3,13 +3,20 @@ package postgres
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
+	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	app "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
 	"github.com/jackc/pgx/v5"
 )
 
 func TestCheckoutInvalidBasketNeverUsesDatabase(t *testing.T) {
+	t.Parallel()
+	tooMany := make(map[string]int, cart.MaxItems+1)
+	for i := range cart.MaxItems + 1 {
+		tooMany[fmt.Sprintf("SKU-%02d", i)] = 1
+	}
 	for _, tc := range []struct {
 		name, owner, revision string
 		items                 map[string]int
@@ -19,14 +26,29 @@ func TestCheckoutInvalidBasketNeverUsesDatabase(t *testing.T) {
 		{"bad revision", "user", "bad", map[string]int{"SKU": 1}, 100},
 		{"negative quote", "user", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", map[string]int{"SKU": 1}, -1},
 		{"empty basket", "user", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", nil, 0},
+		{"too many items", "user", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", tooMany, 100},
 		{"lowercase sku", "user", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", map[string]int{"sku": 1}, 100},
 		{"zero quantity", "user", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", map[string]int{"SKU": 0}, 100},
 		{"quantity limit", "user", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", map[string]int{"SKU": 11}, 100},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			o, created, err := NewCheckoutStore(nil).Insert(context.Background(), tc.owner, tc.revision, tc.items, tc.total)
+			t.Parallel()
+			o, created, err := NewCheckoutStore(nil).Insert(t.Context(), tc.owner, tc.revision, tc.items, tc.total)
 			if !errors.Is(err, app.ErrStaleCart) || created || o.ID != "" {
 				t.Fatalf("order=%+v created=%v err=%v", o, created, err)
+			}
+		})
+	}
+}
+
+func TestCheckoutGetInvalidIDNeverUsesDatabase(t *testing.T) {
+	t.Parallel()
+	for _, id := range []string{"", "not-a-uuid", "10000000-0000-4000-8000-00000000000g"} {
+		t.Run("id_"+id, func(t *testing.T) {
+			t.Parallel()
+			o, err := NewCheckoutStore(nil).Get(context.Background(), "user", id)
+			if !errors.Is(err, app.ErrNotFound) || o.ID != "" {
+				t.Fatalf("order=%+v err=%v", o, err)
 			}
 		})
 	}

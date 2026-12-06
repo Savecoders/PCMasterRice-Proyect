@@ -38,7 +38,7 @@ func TestProcessLifecycle(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, executable)
-			cmd.Env = append(cmd.Environ(), "HTTP_ADDR=127.0.0.1:0")
+			cmd.Env = append(cmd.Environ(), "HTTP_ADDR=127.0.0.1:0", "COMMERCE_DEMO=0")
 			var stdout bytes.Buffer
 			cmd.Stdout = &stdout
 			stderr, err := cmd.StderrPipe()

@@ -24,7 +24,7 @@ func run() int {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	routes, closeStores, err := storefrontdemo.Open(ctx, addr)
+	routes, closeStores, err := storefrontdemo.Open(ctx, addr, logger)
 	if err != nil {
 		logger.Error("api configuration failed", "error", err)
 		return 1

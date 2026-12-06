@@ -2,6 +2,7 @@ package outbox
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 )
@@ -42,6 +43,12 @@ type Relay struct {
 }
 
 func NewRelay(store Store, publisher Publisher, logger *slog.Logger) *Relay {
+	if store == nil || publisher == nil {
+		panic("outbox: nil relay dependency")
+	}
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
 	return &Relay{store: store, publisher: publisher, logger: logger}
 }
 
@@ -53,7 +60,7 @@ func (r *Relay) RunOnce(ctx context.Context) (int, error) {
 	claims, err := r.store.Claim(dbCtx, batchSize, claimLease)
 	cancel()
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("outbox claim batch: %w", err)
 	}
 
 	processed := 0
@@ -79,10 +86,16 @@ func (r *Relay) publishClaim(ctx context.Context, claim Claim) error {
 	err := r.publisher.Publish(sendCtx, claim.ID, claim.RoutingKey, claim.Body)
 	cancel()
 
-	dbCtx, cancel := context.WithTimeout(ctx, operationLimit)
+	// Finish recording the publish outcome under a bounded, non-cancellable
+	// context so shutdown cancellation after broker confirmation does not
+	// drop MarkPublished and force duplicate delivery on restart.
+	dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), operationLimit)
 	defer cancel()
 	if err == nil {
-		return r.store.MarkPublished(dbCtx, claim)
+		if markErr := r.store.MarkPublished(dbCtx, claim); markErr != nil {
+			return fmt.Errorf("outbox mark published %s: %w", claim.ID, markErr)
+		}
+		return nil
 	}
 
 	delay := retryDelay(claim.Attempt)
@@ -91,8 +104,12 @@ func (r *Relay) publishClaim(ctx context.Context, claim Claim) error {
 		slog.Int("attempt", int(claim.Attempt)),
 		slog.Duration("event_age", time.Since(claim.OccurredAt)),
 		slog.Duration("retry_after", delay),
+		slog.Any("error", err),
 	)
-	return r.store.Retry(dbCtx, claim, delay)
+	if retryErr := r.store.Retry(dbCtx, claim, delay); retryErr != nil {
+		return fmt.Errorf("outbox schedule retry %s: %w", claim.ID, retryErr)
+	}
+	return nil
 }
 
 func retryDelay(attempt int32) time.Duration {
@@ -102,18 +119,21 @@ func retryDelay(attempt int32) time.Duration {
 
 // Run polls when idle or after a store error. It returns after cancellation.
 func (r *Relay) Run(ctx context.Context) {
+	timer := time.NewTimer(pollInterval)
+	timer.Stop()
+	defer timer.Stop()
+
 	for ctx.Err() == nil {
 		n, err := r.RunOnce(ctx)
 		if err != nil && ctx.Err() == nil {
-			r.logger.WarnContext(ctx, "outbox batch could not be completed")
+			r.logger.WarnContext(ctx, "outbox batch could not be completed", slog.Any("error", err))
 		}
 		if n == batchSize && err == nil {
 			continue
 		}
-		timer := time.NewTimer(pollInterval)
+		timer.Reset(pollInterval)
 		select {
 		case <-ctx.Done():
-			timer.Stop()
 			return
 		case <-timer.C:
 		}

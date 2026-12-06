@@ -4,6 +4,7 @@ package storefrontdemo
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
@@ -25,7 +26,10 @@ import (
 
 // Open returns nil routes in the default health-only mode. The demo mode
 // accepts only explicit loopback endpoints, with a named disposable database.
-func Open(ctx context.Context, bind string) (http.Handler, func(), error) {
+func Open(ctx context.Context, bind string, logger *slog.Logger) (http.Handler, func(), error) {
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
 	switch os.Getenv("COMMERCE_DEMO") {
 	case "", "0":
 		return nil, func() {}, nil
@@ -60,7 +64,13 @@ func Open(ctx context.Context, bind string) (http.Handler, func(), error) {
 		return nil, nil, errors.New("invalid local Redis configuration")
 	}
 	pg.MaxConns = 8
+	pg.MaxConnLifetime = 30 * time.Minute
+	pg.MaxConnIdleTime = 5 * time.Minute
+	pg.HealthCheckPeriod = time.Minute
 	options.PoolSize = 8
+	options.DialTimeout = 2 * time.Second
+	options.ReadTimeout = 2 * time.Second
+	options.WriteTimeout = 2 * time.Second
 	options.ContextTimeoutEnabled = true
 	options.MaxRetries = -1 // Cart WATCH conflicts are retried at the adapter boundary.
 	startup, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -70,15 +80,20 @@ func Open(ctx context.Context, bind string) (http.Handler, func(), error) {
 		return nil, nil, errors.New("could not initialize local PostgreSQL")
 	}
 	cache := redis.NewClient(options)
-	closeStores := func() { _ = cache.Close(); pool.Close() }
+	closeStores := func() {
+		if err := cache.Close(); err != nil {
+			logger.Warn("redis close failed", slog.Any("error", err))
+		}
+		pool.Close()
+	}
 	if pool.Ping(startup) != nil || cache.Ping(startup).Err() != nil {
 		closeStores()
 		return nil, nil, errors.New("local commerce stores are unavailable")
 	}
 
 	carts := redisstore.New(cache)
-	checkout := orders.NewCheckout(orderstore.NewCheckoutStore(pool), carts)
-	return storefronthttp.New(catalog.New(pool), carts, checkout, verifier.Verify), closeStores, nil
+	checkout := orders.NewCheckout(orderstore.NewCheckoutStore(pool), carts, orders.WithCheckoutLogger(logger))
+	return storefronthttp.New(catalog.New(pool), carts, checkout, verifier.Verify, storefronthttp.WithLogger(logger)), closeStores, nil
 }
 
 func localURL(raw, scheme, path, query string) bool {

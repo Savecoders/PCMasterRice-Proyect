@@ -1,10 +1,14 @@
 package storefronthttp
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -69,7 +73,7 @@ func (c *fakeCheckout) List(_ context.Context, owner string) ([]orders.Order, er
 	return nil, c.err
 }
 func request(h http.Handler, method, path, body, auth string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	r := httptest.NewRequestWithContext(context.Background(), method, path, strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/json")
 	if auth != "" {
 		r.Header.Set("Authorization", auth)
@@ -177,10 +181,10 @@ func TestErrorsSanitized(t *testing.T) {
 }
 func TestAvailabilityRemovalAndReplay(t *testing.T) {
 	for _, qty := range []int{0, 3} {
-		t.Run(string(rune('0'+qty)), func(t *testing.T) {
+		t.Run(strconv.Itoa(qty), func(t *testing.T) {
 			ca := &fakeCart{}
 			cat := &fakeCatalog{}
-			w := request(New(cat, ca, &fakeCheckout{}, verifier), "PUT", "/v1/cart/SKU", `{"quantity":`+string(rune('0'+qty))+`}`, "Bearer token")
+			w := request(New(cat, ca, &fakeCheckout{}, verifier), "PUT", "/v1/cart/SKU", `{"quantity":`+strconv.Itoa(qty)+`}`, "Bearer token")
 			if qty == 0 {
 				if w.Code != 200 || cat.calls != 0 || ca.calls != 1 || !strings.Contains(w.Body.String(), `"items":[]`) {
 					t.Fatalf("%d %s", w.Code, w.Body.String())
@@ -194,5 +198,49 @@ func TestAvailabilityRemovalAndReplay(t *testing.T) {
 	w := request(New(&fakeCatalog{}, &fakeCart{}, co, verifier), "POST", "/v1/orders", `{"revision":"ABCDEFGHIJKLMNOPQRSTUVWXYZ","expectedTotalCents":0}`, "Bearer token")
 	if w.Code != 200 {
 		t.Fatal(w.Code)
+	}
+}
+
+func TestUnexpectedErrorsLogStructuredContextWithoutPII(t *testing.T) {
+	t.Parallel()
+	const rawID = "11111111-1111-4111-8111-111111111111"
+	for _, tc := range []struct {
+		name    string
+		err     error
+		status  int
+		wantLog bool
+	}{
+		{"unavailable logs low-cardinality route and error", errors.New("postgres dial refused"), 503, true},
+		{"not found stays silent", orders.ErrNotFound, 404, false},
+		{"stale cart stays silent", orders.ErrStaleCart, 409, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var buf bytes.Buffer
+			logger := slog.New(slog.NewJSONHandler(&buf, nil))
+			co := &fakeCheckout{err: tc.err}
+			h := New(&fakeCatalog{}, &fakeCart{}, co, verifier, WithLogger(logger))
+			w := request(h, "GET", "/v1/orders/"+rawID, "", "Bearer token")
+			if w.Code != tc.status {
+				t.Fatalf("status=%d want=%d", w.Code, tc.status)
+			}
+			logged := buf.String()
+			if !tc.wantLog {
+				if logged != "" {
+					t.Fatalf("expected no error log for %d, got %q", tc.status, logged)
+				}
+				return
+			}
+			var entry map[string]any
+			if err := json.Unmarshal(buf.Bytes(), &entry); err != nil {
+				t.Fatalf("invalid json log %q: %v", logged, err)
+			}
+			if entry["msg"] != "storefront request failed" || entry["method"] != "GET" || entry["route"] != "/v1/orders/{id}" || entry["error"] != "postgres dial refused" {
+				t.Fatalf("unexpected log entry: %+v", entry)
+			}
+			if strings.Contains(logged, "shopper") || strings.Contains(logged, "token") || strings.Contains(logged, rawID) {
+				t.Fatalf("log leaked PII or high-cardinality identifier: %s", logged)
+			}
+		})
 	}
 }
