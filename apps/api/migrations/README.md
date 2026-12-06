@@ -1,0 +1,16 @@
+# E-commerce migrations
+
+Apply the forward migrations in numeric order to the e-commerce database through the
+migration owner. Application startup does not run SQL; there are no destructive down migrations.
+
+- `0001_orders_outbox.up.sql` adds the Phase 1 orders and transactional outbox.
+- `0002_storefront_catalog.up.sql` creates the PostgreSQL catalog read model.
+- `0003_storefront_orders.up.sql` adds optional owner, cart revision, and pricing snapshots.
+  Older Phase 1 rows remain ownerless and are not exposed in the storefront. The read
+  model also accepts confirmed and compensated sample states; the checkout endpoint
+  creates only `PAYMENT_PROCESSING`.
+`outbox_events` stores unique event IDs and immutable validated envelope bytes.
+The pending partial index supports due-time polling and recoverable leases via
+`next_attempt_at`; `attempts` starts at zero and `published_at` is initially null.
+No inbox is created: the Phase 1 consumer owns its test-only inbox separately.
+ERP persistence is independent and is not accessed by this migration.

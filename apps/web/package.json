@@ -1,0 +1,42 @@
+{
+  "name": "@pcmasterpiece/ecommerce-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": "24.18.0"
+  },
+  "scripts": {
+    "dev": "node scripts/next-with-auth.ts dev",
+    "build": "next build",
+    "start": "node scripts/next-with-auth.ts start",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings src scripts e2e playwright.config.ts next.config.ts",
+    "test:unit": "node --experimental-strip-types --test src/lib/*.test.ts",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@usalyt/ui": "0.0.2",
+    "better-auth": "1.7.29",
+    "jose": "6.2.18",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "web-vitals": "6.2.3",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "oxlint": "1.95.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2"
+  }
+}

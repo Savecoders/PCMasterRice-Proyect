@@ -1,0 +1,41 @@
+name: pcmasterpiece-dev
+
+services:
+  postgres:
+    image: ${STOREFRONT_PG_IMAGE:-postgres:18}
+    pull_policy: missing
+    environment:
+      POSTGRES_DB: storefront_demo
+      POSTGRES_USER: storefront_demo
+      POSTGRES_PASSWORD: ${DEV_STORE_PASSWORD:?Run 'make init-env' first}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U storefront_demo -d storefront_demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: ${STOREFRONT_REDIS_IMAGE:-redis:7-alpine}
+    pull_policy: missing
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --requirepass
+      - "${DEV_STORE_PASSWORD:?Run 'make init-env' first}"
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"${DEV_STORE_PASSWORD}\" redis-cli ping | grep -q PONG"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pg_data:
