@@ -1,6 +1,6 @@
 import { getDemoAuth, validateAuthConfiguration } from '../../../../lib/auth';
 import { demoAccountForEmail } from '../../../../lib/demo-accounts';
-import { isAllowedAuthRequest } from '../../../../lib/demo-auth-config';
+import { isAllowedAuthRequest, testFixtureAuthEnabled } from '../../../../lib/demo-auth-config';
 import { handleSocialAuth } from '../../../../lib/social-auth-route';
 import { socialMode } from '../../../../lib/social-auth-config';
 import { authReturnPath, isAuthReturnPath } from '../../../../lib/auth-navigation';
@@ -13,6 +13,7 @@ function failure(status: number, error: string) {
 
 async function guarded(request: Request) {
   if (socialMode()) return handleSocialAuth(request);
+  if (!testFixtureAuthEnabled()) return failure(404, 'not_found');
   const url = new URL(request.url);
   const supported = (request.method === 'GET' && url.pathname === '/api/auth/get-session') ||
     (request.method === 'POST' && ['/api/auth/sign-in/email', '/api/auth/sign-out'].includes(url.pathname));

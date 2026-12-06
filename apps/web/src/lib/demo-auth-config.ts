@@ -2,6 +2,12 @@ import { loopbackURL, strongSecret } from './security.ts';
 
 type DemoEnvironment = Readonly<Record<string, string | undefined>>;
 
+export function testFixtureAuthEnabled(env: DemoEnvironment = process.env): boolean {
+  return env.COMMERCE_DEMO === '1'
+    && env.STOREFRONT_TEST_FIXTURES === '1'
+    && !env.COMMERCE_AUTH_MODE;
+}
+
 export function localAuthConfig(env: DemoEnvironment) {
   if (env.COMMERCE_DEMO !== '1') throw new Error('Demo disabled');
   const value = env.BETTER_AUTH_URL ?? '';

@@ -1,19 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { requestFixtureSignIn, signInFixture as signIn } from "./fixture-session";
 
 test.skip(!process.env.STOREFRONT_TEST_URL, "Use the disposable storefront runner.");
 const confirmedOrder = "/orders/10000000-0000-4000-8000-000000000001";
 const rejectedOrder = "/orders/10000000-0000-4000-8000-000000000002";
-
-async function signIn(page: Page, account: string, password: string | undefined) {
-  if (!password) throw new Error("Use the disposable demo credentials from the runner.");
-  await page.goto("/sign-in");
-  const accountField = page.getByRole("combobox", { name: "Perfil de prueba" });
-  await accountField.selectOption(account);
-  await page.getByLabel("Clave de prueba").fill(password);
-  await page.locator("form").filter({ has: accountField }).locator("button[type=submit]").click();
-  await expect(page).not.toHaveURL(/\/sign-in\/?(?:\?|$)/);
-}
 
 test("browses Go data, persists the cart, creates an unpaid order and isolates accounts", async ({ page, browser, baseURL }) => {
   const browserErrors: string[] = [];
@@ -84,10 +75,9 @@ test("rejects public enrollment and revokes local demo sessions on sign-out", as
 
   await page.goto("/cart");
   await expect(page).toHaveURL(/\/sign-in\/?(?:\?|$)/);
-  await page.getByRole("combobox", { name: "Perfil de prueba" }).selectOption("demo-shopper");
-  await page.getByLabel("Clave de prueba").fill("not-the-configured-demo-password");
-  await page.getByRole("button", { name: "Iniciar sesión" }).click();
-  await expect(page.getByText(/Acceso rechazado/)).toBeVisible();
+  const denied = await requestFixtureSignIn(page, "demo-shopper", "not-the-configured-demo-password");
+  expect(denied.status()).toBe(401);
+  expect(denied.headers()["set-cookie"]).toBeUndefined();
   await page.goto("/cart");
   await expect(page).toHaveURL(/\/sign-in\/?(?:\?|$)/);
 
@@ -95,7 +85,7 @@ test("rejects public enrollment and revokes local demo sessions on sign-out", as
   await expect(page).toHaveURL(/\/cart$/);
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await expect(page.getByRole("heading", { name: "Acceso de prueba" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
   const sessionPath = "/api/auth/get-session";
   await expect.poll(async () => {
     const response = await page.request.get(sessionPath);

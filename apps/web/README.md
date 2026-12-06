@@ -23,12 +23,12 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://127.0.0.1:3000`. Sign in as `demo-shopper` or `demo-other` using the passwords written to your gitignored `apps/web/.env.local` (or set your own 24+ character distinct passwords there).
+Open `http://127.0.0.1:3000`. Browsing is public. For customer sign-in and registration, [configure a Better Auth provider](SOCIAL-AUTH.md).
 
 - `make down` stops Postgres and Redis.
 - `make reset-db` wipes the Postgres volume and reapplies migrations + seed fixtures.
 - Prices and availability come from Go; only Go reads PostgreSQL or Redis. Private demo routes require a separate short-lived HS256 server credential (`COMMERCE_API_SECRET`), distinct from `BETTER_AUTH_SECRET`.
-- Better Auth keeps the two fixture accounts and sessions in memory. Restarting Next.js signs everyone out; public registration and account modification are disabled.
+- Better Auth keeps local sessions in memory. Restarting Next.js signs everyone out. The disposable test runner uses isolated fixture accounts that are not offered in the storefront.
 
 ## Verify
 

@@ -3,7 +3,7 @@ import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { demoConfig } from './demo-auth-config';
+import { demoConfig, testFixtureAuthEnabled } from './demo-auth-config';
 import { demoAccounts, demoAccountForEmail } from './demo-accounts';
 import { getSocialAuth } from './social-auth';
 import { socialMode, socialSubjectForEmail } from './social-auth-config';
@@ -47,6 +47,7 @@ const shared = globalThis as typeof globalThis & {
 
 /** Lazy, process-shared initialization across route and server component bundles. */
 export function getDemoAuth(): Promise<DemoAuth> {
+  if (!testFixtureAuthEnabled()) throw new Error('Fixture authentication is disabled');
   const config = demoConfig();
   if (!shared.__commerceDemoAuth) {
     shared.__commerceDemoAuth = { config, promise: initializeDemo(config) };
@@ -62,6 +63,7 @@ export async function currentSubject() {
       const session = await getSocialAuth().api.getSession({ headers: await headers() });
       return session ? socialSubjectForEmail(session.user.email) : null;
     }
+    if (!testFixtureAuthEnabled()) return null;
     const auth = await getDemoAuth();
     const session = await auth.api.getSession({ headers: await headers() });
     return session ? demoAccountForEmail(session.user.email, session.user.emailVerified)?.subject ?? null : null;

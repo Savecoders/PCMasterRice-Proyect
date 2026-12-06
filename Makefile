@@ -104,12 +104,12 @@ test-e2e: ## Run isolated disposable Go + Playwright WCAG 2.2 AA integration sui
 	export COMMERCE_REDIS_URL="redis://:$$password@$$redis_host/0"
 	export COMMERCE_API_SECRET=$$(rand) BETTER_AUTH_SECRET=$$(rand)
 	export COMMERCE_DEMO_BUYER_PASSWORD=$$(rand) COMMERCE_DEMO_OTHER_PASSWORD=$$(rand)
-	export GOTOOLCHAIN=local NEXT_TELEMETRY_DISABLED=1 COMMERCE_DEMO=1 PLAYWRIGHT_BROWSERS_PATH="$$web/.cache/playwright"
+	export GOTOOLCHAIN=local NEXT_TELEMETRY_DISABLED=1 COMMERCE_DEMO=1 COMMERCE_AUTH_MODE= PLAYWRIGHT_BROWSERS_PATH="$$web/.cache/playwright"
 	read -r api_port web_port < <(python3 -c "from socket import socket; a,w=socket(),socket(); a.bind(('127.0.0.1',0)); w.bind(('127.0.0.1',0)); print(a.getsockname()[1], w.getsockname()[1])")
 	export HTTP_ADDR="127.0.0.1:$$api_port" COMMERCE_API_URL="http://127.0.0.1:$$api_port" BETTER_AUTH_URL="http://127.0.0.1:$$web_port"
 	"$$scratch/api" > "$$scratch/api.log" 2>&1 & api_pid=$$!
 	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" "$$1" >/dev/null; do kill -0 "$$2" || exit 1; sleep 0.25; done' _ "$$COMMERCE_API_URL/healthz" "$$api_pid"
-	(cd "$$web" && unset COMMERCE_PG_URL COMMERCE_REDIS_URL && exec node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "$$web_port") > "$$scratch/web.log" 2>&1 & web_pid=$$!
+	(cd "$$web" && unset COMMERCE_PG_URL COMMERCE_REDIS_URL && exec env STOREFRONT_TEST_FIXTURES=1 node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "$$web_port") > "$$scratch/web.log" 2>&1 & web_pid=$$!
 	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" "$$1" >/dev/null; do kill -0 "$$2" || exit 1; sleep 0.25; done' _ "$$BETTER_AUTH_URL/sign-in" "$$web_pid"
 	export COMMERCE_TEST_HTTP_URL="$$COMMERCE_API_URL" STOREFRONT_TEST_URL="$$BETTER_AUTH_URL"
 	(cd "$$api" && go test -mod=readonly -race -count=1 -v -timeout=40s ./internal/storefrontflow)
