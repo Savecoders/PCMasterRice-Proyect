@@ -37,7 +37,11 @@ func Open(ctx context.Context, bind string) (http.Handler, func(), error) {
 	if err != nil || !loopback(host) {
 		return nil, nil, errors.New("commerce demo requires a literal loopback HTTP_ADDR")
 	}
-	verifier, err := storefrontauth.New(os.Getenv("COMMERCE_API_SECRET"))
+	newVerifier := storefrontauth.New
+	if os.Getenv("COMMERCE_AUTH_MODE") == "social" {
+		newVerifier = storefrontauth.NewSocial
+	}
+	verifier, err := newVerifier(os.Getenv("COMMERCE_API_SECRET"))
 	if err != nil {
 		return nil, nil, err
 	}

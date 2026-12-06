@@ -13,7 +13,7 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src e2e playwright.config.ts next.config.ts",
-    "test:unit": "node --experimental-strip-types --test src/lib/security.test.ts src/lib/demo-auth-config.test.ts",
+    "test:unit": "node --experimental-strip-types --test src/lib/*.test.ts",
     "test": "playwright test"
   },
   "dependencies": {

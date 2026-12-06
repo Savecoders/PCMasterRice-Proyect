@@ -4,6 +4,7 @@ package storefrontauth
 import (
 	"context"
 	"errors"
+	"regexp"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -16,18 +17,30 @@ const (
 )
 
 var ErrUnauthorized = errors.New("invalid storefront credential")
+var socialSubject = regexp.MustCompile(`^social-(google|github)-[a-f0-9]{64}$`)
 
 type Verifier struct {
 	key    []byte
 	parser *jwt.Parser
+	social bool
 }
 
 func New(secret string) (*Verifier, error) {
+	return newVerifier(secret, false)
+}
+
+// NewSocial accepts provider-scoped identities instead of the fixture users.
+func NewSocial(secret string) (*Verifier, error) {
+	return newVerifier(secret, true)
+}
+
+func newVerifier(secret string, social bool) (*Verifier, error) {
 	if len(secret) < 32 {
 		return nil, errors.New("COMMERCE_API_SECRET must contain at least 32 bytes")
 	}
 	return &Verifier{
-		key: []byte(secret),
+		key:    []byte(secret),
+		social: social,
 		parser: jwt.NewParser(jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 			jwt.WithIssuer(issuer), jwt.WithAudience(audience), jwt.WithIssuedAt(), jwt.WithExpirationRequired(), jwt.WithStrictDecoding()),
 	}, nil
@@ -46,6 +59,12 @@ func (v *Verifier) Verify(ctx context.Context, credential string) (string, error
 		return "", ErrUnauthorized
 	}
 	if lifetime := claims.ExpiresAt.Sub(claims.IssuedAt.Time); lifetime <= 0 || lifetime > maxLifetime {
+		return "", ErrUnauthorized
+	}
+	if v.social {
+		if socialSubject.MatchString(claims.Subject) {
+			return claims.Subject, nil
+		}
 		return "", ErrUnauthorized
 	}
 	switch claims.Subject {

@@ -72,3 +72,41 @@ func TestRequiresStrongConfiguredKey(t *testing.T) {
 		t.Fatal("accepted a short signing key")
 	}
 }
+
+func TestVerifyIsolatesSocialAndDemoCredentials(t *testing.T) {
+	key := strings.Repeat("s", 48)
+	demo, err := New(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	social, err := NewSocial(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner := "social-google-" + strings.Repeat("a", 64)
+	for _, tc := range []struct {
+		name, subject, want string
+		verifier            *Verifier
+	}{
+		{"social owner", owner, owner, social},
+		{"unrecognized provider", "social-other-" + strings.Repeat("a", 64), "", social},
+		{"default mode rejects social", owner, "", demo},
+		{"social mode rejects demo", "demo-shopper", "", social},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			now := time.Now()
+			claims := jwt.RegisteredClaims{
+				Subject: tc.subject, Issuer: issuer, Audience: jwt.ClaimStrings{audience},
+				IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(time.Minute)),
+			}
+			token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(key))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := tc.verifier.Verify(t.Context(), token)
+			if got != tc.want || (err == nil) != (tc.want != "") {
+				t.Fatalf("got owner %q, err %v, want owner %q", got, err, tc.want)
+			}
+		})
+	}
+}

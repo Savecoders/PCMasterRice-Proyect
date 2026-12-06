@@ -1,6 +1,8 @@
 import { getDemoAuth, validateAuthConfiguration } from '../../../../lib/auth';
 import { demoAccountForEmail } from '../../../../lib/demo-accounts';
 import { isAllowedAuthRequest } from '../../../../lib/demo-auth-config';
+import { handleSocialAuth } from '../../../../lib/social-auth-route';
+import { socialMode } from '../../../../lib/social-auth-config';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +11,7 @@ function failure(status: number, error: string) {
 }
 
 async function guarded(request: Request) {
+  if (socialMode()) return handleSocialAuth(request);
   const url = new URL(request.url);
   const supported = (request.method === 'GET' && url.pathname === '/api/auth/get-session') ||
     (request.method === 'POST' && ['/api/auth/sign-in/email', '/api/auth/sign-out'].includes(url.pathname));
