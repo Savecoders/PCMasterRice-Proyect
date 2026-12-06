@@ -46,7 +46,7 @@ func (s *Store) Get(ctx context.Context, owner string) (cart.State, error) {
 // A no-op does not refresh TTL, allocate a revision, or persist anything.
 func (s *Store) mutate(ctx context.Context, owner string, change func(*cart.State) (bool, error)) (cart.State, error) {
 	var result cart.State
-	for attempt := 0; attempt < maxAttempts; attempt++ {
+	for range maxAttempts {
 		err := s.client.Watch(ctx, func(tx *redis.Tx) error {
 			state, err := decode(tx.Get(ctx, key(owner)).Result())
 			if err != nil {
@@ -102,7 +102,7 @@ func (s *Store) Set(ctx context.Context, owner, sku string, qty int) (cart.State
 // Clear atomically removes only the revision used by checkout. A mismatched
 // revision is never cleared, even when another shopper write races with EXEC.
 func (s *Store) Clear(ctx context.Context, owner, revision string) error {
-	for attempt := 0; attempt < maxAttempts; attempt++ {
+	for range maxAttempts {
 		err := s.client.Watch(ctx, func(tx *redis.Tx) error {
 			state, err := decode(tx.Get(ctx, key(owner)).Result())
 			if err != nil {

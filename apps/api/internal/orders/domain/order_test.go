@@ -1,8 +1,9 @@
 package domain_test
 
 import (
-	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/domain"
 	"testing"
+
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/domain"
 )
 
 func TestWebOrder(t *testing.T) {

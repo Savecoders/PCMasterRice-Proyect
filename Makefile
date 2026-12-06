@@ -16,7 +16,7 @@ help: ## Show available monorepo targets
 	printf '  make reset-db      Recreate local Postgres volume and re-run migrations + seed\n'
 	printf '  make api           Run Go API independently on http://127.0.0.1:8080\n'
 	printf '  make web           Run Next.js storefront independently via pnpm dev on http://127.0.0.1:3000\n'
-	printf '  make dev           Start infra + Go API + Next.js dev together (Ctrl+C stops API & Web)\n'
+	printf '  make dev           Start infra + Go API, then Next.js once the catalog responds (Ctrl+C stops API & Web)\n'
 	printf '  make test-e2e      Run isolated disposable Go + Playwright WCAG E2E suite\n'
 	printf '  make test-outbox   Run isolated disposable Go + Postgres + RabbitMQ outbox tests\n'
 	printf '  make bench-outbox  Run isolated disposable Go + Postgres + RabbitMQ outbox benchmark\n'
@@ -42,7 +42,7 @@ up: init-env ## Start Postgres + Redis via compose.dev.yml and apply migrations 
 	@docker info >/dev/null 2>&1 || { printf 'Docker daemon is not reachable. Start Docker first (e.g. sudo systemctl start docker).\n' >&2; exit 1; }
 	$(COMPOSE) up -d --wait
 	if [[ -z "$$($(COMPOSE) exec -T postgres psql -tAq -U storefront_demo -d storefront_demo -c "SELECT to_regclass('public.catalog_products');")" ]]; then
-		{ for f in apps/api/migrations/000{1_orders_outbox,2_storefront_catalog,3_storefront_orders}.up.sql apps/api/testdata/storefront.sql; do test -s "$$f"; printf '\n'; cat "$$f"; done; } \
+		{ for f in apps/api/migrations/000{1_orders_outbox,2_storefront_catalog,3_storefront_orders}.up.sql apps/api/seeds/storefront.sql; do test -s "$$f"; printf '\n'; cat "$$f"; done; } \
 			| $(COMPOSE) exec -T postgres psql -qX -1 -v ON_ERROR_STOP=1 -U storefront_demo -d storefront_demo
 		echo "seeded storefront_demo database"
 	fi
@@ -60,17 +60,29 @@ api: init-env ## Run Go API independently on http://127.0.0.1:8080
 web: init-env ## Run Next.js storefront independently via pnpm dev on http://127.0.0.1:3000
 	@cd apps/web && exec pnpm dev
 
-dev: up ## Run local infra + Go API (:8080) + Next.js dev (:3000) together
-	@api_pid=''; web_pid=''
+dev: up ## Run local infra + Go API (:8080), then start Next.js (:3000) when the catalog is ready
+	@scratch=$$(mktemp -d); api_pid=''; web_pid=''
 	cleanup() {
 		set +e
 		for pid in "$$web_pid" "$$api_pid"; do
 			if [[ -n "$$pid" ]]; then kill "$$pid" 2>/dev/null; wait "$$pid" 2>/dev/null; fi
 		done
+		rm -f -- "$$scratch/api"; rmdir -- "$$scratch"
 	}
 	trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
-	(cd apps/api && set -a && source ./.env && set +a && export GOTOOLCHAIN=local && exec go run ./cmd/api) & api_pid=$$!
-	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" http://127.0.0.1:8080/healthz >/dev/null; do kill -0 "$$1" || exit 1; sleep 0.25; done' _ "$$api_pid"
+	(cd apps/api && GOTOOLCHAIN=local go build -o "$$scratch/api" ./cmd/api)
+	(cd apps/api && set -a && source ./.env && set +a && exec "$$scratch/api") & api_pid=$$!
+	if ! timeout 30 bash -c 'while kill -0 "$$1" 2>/dev/null; do
+		response=$$(curl --fail --silent --max-time 2 --noproxy "*" --output /dev/null \
+			--write-out "%{http_code} %{content_type}" "http://127.0.0.1:8080/v1/catalog?page=1") &&
+			[[ "$$response" == "200 application/json" || "$$response" == "200 application/json;"* ]] &&
+			kill -0 "$$1" 2>/dev/null && exit 0
+		sleep 0.25
+	done; exit 1' _ "$$api_pid"; then
+		printf '%s\n' 'Go storefront API not ready: GET /v1/catalog?page=1 on 127.0.0.1:8080 must return HTTP 200 JSON.' \
+			'Check the API output above. Stop any old API on port 8080 and verify COMMERCE_DEMO=1 in apps/api/.env.' >&2
+		exit 1
+	fi
 	printf '\nGo API ready:     http://127.0.0.1:8080\nNext.js starting: http://127.0.0.1:3000\n\n'
 	(cd apps/web && exec node scripts/next-with-auth.ts dev) & web_pid=$$!
 	wait -n "$$api_pid" "$$web_pid"
@@ -97,7 +109,7 @@ test-e2e: ## Run isolated disposable Go + Playwright WCAG 2.2 AA integration sui
 	pg=$$(docker run --detach --rm --pull=never --publish 127.0.0.1::5432 -e POSTGRES_DB=storefront_demo -e POSTGRES_USER=storefront_demo -e "POSTGRES_PASSWORD=$$password" "$$pg_image")
 	redis=$$(docker run --detach --rm --pull=never --publish 127.0.0.1::6379 "$$redis_image" redis-server --save '' --appendonly no --requirepass "$$password")
 	timeout 45 bash -c 'until docker exec "$$1" pg_isready -q -h 127.0.0.1 -d storefront_demo -U storefront_demo; do sleep 1; done' _ "$$pg"
-	{ for f in "$$api"/migrations/000{1_orders_outbox,2_storefront_catalog,3_storefront_orders}.up.sql "$$api"/testdata/storefront.sql; do test -s "$$f"; printf '\n'; tee < "$$f"; done; } \
+	{ for f in "$$api"/migrations/000{1_orders_outbox,2_storefront_catalog,3_storefront_orders}.up.sql "$$api"/seeds/storefront.sql; do test -s "$$f"; printf '\n'; tee < "$$f"; done; } \
 		| docker exec -i "$$pg" psql -qX -1 -v ON_ERROR_STOP=1 -U storefront_demo -d storefront_demo
 	pg_host=$$(docker port "$$pg" 5432/tcp); redis_host=$$(docker port "$$redis" 6379/tcp)
 	export COMMERCE_PG_URL="postgres://storefront_demo:$$password@$$pg_host/storefront_demo?sslmode=disable"

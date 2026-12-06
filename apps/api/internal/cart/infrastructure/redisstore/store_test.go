@@ -63,7 +63,11 @@ func (h *recordHook) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.P
 				}
 				h.records[fmt.Sprint(cmd.Args()[1])] = string(raw)
 				h.writes++
-				h.ttl = time.Duration(cmd.Args()[4].(int64)) * time.Second
+				seconds, ok := cmd.Args()[4].(int64)
+				if !ok {
+					return fmt.Errorf("unexpected SET ttl type: %T", cmd.Args()[4])
+				}
+				h.ttl = time.Duration(seconds * int64(time.Second))
 			case "del":
 				delete(h.records, fmt.Sprint(cmd.Args()[1]))
 				h.writes++
@@ -124,7 +128,7 @@ func TestRevisionAndCompareClear(t *testing.T) {
 func TestBoundsRemovalAndRetries(t *testing.T) {
 	ctx := context.Background()
 	s, h := fixture(t)
-	for i := 0; i < cart.MaxItems; i++ {
+	for i := range cart.MaxItems {
 		if _, err := s.Set(ctx, "a", fmt.Sprint(i), 1); err != nil {
 			t.Fatal(err)
 		}

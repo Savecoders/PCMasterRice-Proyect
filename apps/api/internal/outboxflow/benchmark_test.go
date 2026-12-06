@@ -1,7 +1,6 @@
 package outboxflow_test
 
 import (
-	"io"
 	"log/slog"
 	"testing"
 
@@ -18,7 +17,7 @@ func BenchmarkConfirmedOutboxBatch(b *testing.B) {
 	}
 	publisher := rabbitmq.New(dsn, exchange)
 	b.Cleanup(func() { _ = publisher.Close() })
-	relay := outbox.NewRelay(outbox.NewPostgres(f.pool), publisher, slog.New(slog.NewJSONHandler(io.Discard, nil)))
+	relay := outbox.NewRelay(outbox.NewPostgres(f.pool), publisher, slog.New(slog.DiscardHandler))
 
 	const size = 8
 	for range size {

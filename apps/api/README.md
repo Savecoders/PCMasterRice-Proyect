@@ -6,6 +6,15 @@ The master plan is maintained in `docs/architecture/PLAN.md` at the repository r
 
 ## Local quick start
 
+To run the API for the storefront, use `make up && make api` from the repository
+root. This starts the local stores and loads `apps/api/.env`. In another terminal,
+`curl --fail 'http://127.0.0.1:8080/v1/catalog?page=1'` should return catalog JSON.
+
+### Health-only smoke check
+
+The commands below start the API without storefront routes when `COMMERCE_DEMO`
+is unset. Use the storefront command above when working on `apps/web`.
+
 Use Go **1.27.4** (exact patch in `go.mod`) and golangci-lint **2.15.0**.
 The builder pins the same Go release and its immutable official image digest;
 CI selects Go from `go.mod`. No implicit SDK upgrades:
@@ -38,7 +47,7 @@ From this directory with `GOTOOLCHAIN=local` exported:
 go test -short ./...
 go test -race ./...
 go vet ./...
-golangci-lint run --no-config
+golangci-lint run
 ```
 
 Race tests require a supported C toolchain. CI runs these checks and builds both

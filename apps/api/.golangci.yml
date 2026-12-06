@@ -1,0 +1,81 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 50
+
+linters:
+  enable:
+    # Correctness
+    - govet
+    - staticcheck
+    - unused
+    - errcheck
+    - errorlint
+    - nilerr
+    - copyloopvar
+    - durationcheck
+    - reassign
+    - ineffassign
+    - unconvert
+    - predeclared
+    - errname
+    - asciicheck
+    # Security & resources
+    - gosec
+    - bidichk
+    - bodyclose
+    - noctx
+    - containedctx
+    - fatcontext
+    - sqlclosecheck
+    - rowserrcheck
+    # Logging & quality
+    - sloglint
+    - loggercheck
+    - gocritic
+    - misspell
+    - dupword
+    # Testing & modernization
+    - thelper
+    - usetesting
+    - modernize
+    - intrange
+    - usestdlibvars
+    - nolintlint
+
+  settings:
+    errcheck:
+      check-type-assertions: false
+      check-blank: false
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    sloglint:
+      no-mixed-args: true
+      static-msg: true
+    thelper:
+      tb:
+        name: false
+
+  exclusions:
+    paths:
+      - ^\.cache/
+      - vendor$
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+        text: "G204|G704"
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    paths:
+      - ^\.cache/
