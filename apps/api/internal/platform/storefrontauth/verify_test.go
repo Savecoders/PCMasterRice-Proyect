@@ -73,6 +73,44 @@ func TestRequiresStrongConfiguredKey(t *testing.T) {
 	}
 }
 
+func TestCustomerCredentialIsolation(t *testing.T) {
+	key := strings.Repeat("s", 48)
+	customer := "customer-71aa1feb-0241-4d33-a241-d093ed7cf553"
+	provider := "social-github-" + strings.Repeat("a", 64)
+	for _, tc := range []struct {
+		name, subject              string
+		social, fixtures, accepted bool
+	}{
+		{name: "customer", subject: customer, accepted: true},
+		{name: "different customer keeps their own subject", subject: "customer-71aa1feb-0241-4d33-a241-d093ed7cf554", accepted: true},
+		{name: "malformed id is not a customer", subject: "customer-not-a-uuid"},
+		{name: "fixture cannot use normal mode", subject: "demo-shopper"},
+		{name: "fixture is explicit", subject: "demo-shopper", fixtures: true, accepted: true},
+		{name: "social is explicit", subject: provider, social: true, accepted: true},
+		{name: "social cannot use unconfigured mode", subject: provider},
+		{name: "email is not a subject", subject: "customer@example.invalid"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			verifier, err := NewCustomer(key, tc.social, tc.fixtures)
+			if err != nil {
+				t.Fatal(err)
+			}
+			now := time.Now()
+			token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
+				Issuer: issuer, Audience: jwt.ClaimStrings{audience}, Subject: tc.subject,
+				IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(maxLifetime)),
+			}).SignedString([]byte(key))
+			if err != nil {
+				t.Fatal(err)
+			}
+			owner, err := verifier.Verify(t.Context(), token)
+			if tc.accepted && (err != nil || owner != tc.subject) || !tc.accepted && (err == nil || owner != "") {
+				t.Fatalf("owner = %q, err = %v, accepted = %t", owner, err, tc.accepted)
+			}
+		})
+	}
+}
+
 func TestVerifyIsolatesSocialAndDemoCredentials(t *testing.T) {
 	key := strings.Repeat("s", 48)
 	demo, err := New(key)

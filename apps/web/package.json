@@ -8,11 +8,11 @@
     "node": "24.18.0"
   },
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1",
+    "dev": "node scripts/next-with-auth.ts dev",
     "build": "next build",
-    "start": "next start --hostname 127.0.0.1",
+    "start": "node scripts/next-with-auth.ts start",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --deny-warnings src e2e playwright.config.ts next.config.ts",
+    "lint": "oxlint --deny-warnings src scripts e2e playwright.config.ts next.config.ts",
     "test:unit": "node --experimental-strip-types --test src/lib/*.test.ts",
     "test": "playwright test"
   },

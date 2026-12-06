@@ -11,7 +11,7 @@ test("shows one customer account flow without exposing fixture profiles", async 
   await page.getByRole("link", { name: "Crear cuenta" }).click();
   await expect(page).toHaveURL(/\/register$/);
   await expect(page.getByRole("heading", { name: "Crear cuenta" })).toBeVisible();
-  await expect(page.getByText("El registro no está disponible en este momento.")).toBeVisible();
+  await expect(page.getByLabel("Correo electrónico", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Ver catálogo" })).toBeVisible();
   await expect(page.getByText(/acceso de prueba|perfil de prueba|demo-shopper|demo-other/i)).toHaveCount(0);
 });

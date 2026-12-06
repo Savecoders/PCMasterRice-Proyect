@@ -3,10 +3,11 @@ import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { demoConfig, testFixtureAuthEnabled } from './demo-auth-config';
+import { demoConfig, isLocalAuthAuthority, localAuthConfig, testFixtureAuthEnabled } from './demo-auth-config';
 import { demoAccounts, demoAccountForEmail } from './demo-accounts';
-import { getSocialAuth } from './social-auth';
-import { socialMode, socialSubjectForEmail } from './social-auth-config';
+import { sendCustomerAuth } from './customer-auth';
+import { customerSubject } from './customer-identity';
+import { publicSocialProviders } from './social-auth-config';
 import { accountHref } from './auth-navigation';
 
 async function initializeDemo(config: ReturnType<typeof demoConfig>) {
@@ -59,13 +60,19 @@ export function getDemoAuth(): Promise<DemoAuth> {
 
 export async function currentSubject() {
   try {
-    if (socialMode()) {
-      const session = await getSocialAuth().api.getSession({ headers: await headers() });
-      return session ? socialSubjectForEmail(session.user.email) : null;
+    const requestHeaders = await headers();
+    if (!testFixtureAuthEnabled()) {
+      if (!requestHeaders.get('cookie')) return null;
+      const { origin } = localAuthConfig(process.env);
+      const request = new Request(new URL('/api/auth/get-session', origin), { headers: requestHeaders });
+      if (!isLocalAuthAuthority(request, origin)) return null;
+      const response = await sendCustomerAuth(request, origin);
+      if (!response.ok) return null;
+      const data = await response.json();
+      return data?.user ? customerSubject(data.user, publicSocialProviders()) : null;
     }
-    if (!testFixtureAuthEnabled()) return null;
     const auth = await getDemoAuth();
-    const session = await auth.api.getSession({ headers: await headers() });
+    const session = await auth.api.getSession({ headers: requestHeaders });
     return session ? demoAccountForEmail(session.user.email, session.user.emailVerified)?.subject ?? null : null;
   } catch {
     // Fail closed without logging credentials or session material.

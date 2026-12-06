@@ -23,12 +23,12 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://127.0.0.1:3000`. Browsing is public. For customer sign-in and registration, [configure a Better Auth provider](SOCIAL-AUTH.md).
+Open `http://127.0.0.1:3000`. Browsing is public. Customers can register with email and password without provider credentials. Google and GitHub are [optional sign-in methods](SOCIAL-AUTH.md).
 
 - `make down` stops Postgres and Redis.
 - `make reset-db` wipes the Postgres volume and reapplies migrations + seed fixtures.
 - Prices and availability come from Go; only Go reads PostgreSQL or Redis. Private demo routes require a separate short-lived HS256 server credential (`COMMERCE_API_SECRET`), distinct from `BETTER_AUTH_SECRET`.
-- Better Auth keeps local sessions in memory. Restarting Next.js signs everyone out. The disposable test runner uses isolated fixture accounts that are not offered in the storefront.
+- Better Auth stores local customer accounts and sessions in a private SQLite file managed by the web launcher, outside Next.js. Use `make dev` or the app's `pnpm dev` to start both. The disposable test runner uses isolated accounts; fixture identities are not offered in the storefront.
 
 ## Verify
 

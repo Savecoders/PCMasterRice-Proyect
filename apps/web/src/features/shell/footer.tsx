@@ -120,7 +120,7 @@ export function SiteFooter() {
                   prefetch={false}
                   className="text-muted-foreground no-underline transition-colors hover:text-foreground"
                 >
-                  Acceso de demostración
+                  Iniciar sesión
                 </Link>
               </li>
             </ul>

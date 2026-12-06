@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { socialSubjectPattern } from './social-providers';
+import { customerSubjectPattern } from './customer-identity';
 const cents = z.number().int().nonnegative().safe();
-export const subjectSchema = z.union([z.enum(['demo-shopper', 'demo-other']), z.string().regex(socialSubjectPattern)]);
+export const subjectSchema = z.union([
+  z.enum(['demo-shopper', 'demo-other']), z.string().regex(socialSubjectPattern), z.string().regex(customerSubjectPattern),
+]);
 export type Subject = z.infer<typeof subjectSchema>;
 export const productSchema = z.strictObject({ sku: z.string().min(1), name: z.string(), category: z.string(), description: z.string(), priceCents: cents, availableQty: z.number().int().nonnegative(), restockEta: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).nullable(), alternatives: z.array(z.string()) });
 export const catalogSchema = z.strictObject({ items: z.array(productSchema), categories: z.array(z.string()), page: z.number().int().positive(), hasMore: z.boolean() });

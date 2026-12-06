@@ -72,7 +72,7 @@ dev: up ## Run local infra + Go API (:8080) + Next.js dev (:3000) together
 	(cd apps/api && set -a && source ./.env && set +a && export GOTOOLCHAIN=local && exec go run ./cmd/api) & api_pid=$$!
 	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" http://127.0.0.1:8080/healthz >/dev/null; do kill -0 "$$1" || exit 1; sleep 0.25; done' _ "$$api_pid"
 	printf '\nGo API ready:     http://127.0.0.1:8080\nNext.js starting: http://127.0.0.1:3000\n\n'
-	(cd apps/web && exec pnpm dev) & web_pid=$$!
+	(cd apps/web && exec node scripts/next-with-auth.ts dev) & web_pid=$$!
 	wait -n "$$api_pid" "$$web_pid"
 
 test-e2e: ## Run isolated disposable Go + Playwright WCAG 2.2 AA integration suite
@@ -88,7 +88,7 @@ test-e2e: ## Run isolated disposable Go + Playwright WCAG 2.2 AA integration sui
 		set +e
 		for pid in "$$web_pid" "$$api_pid"; do [[ -n "$$pid" ]] && { kill "$$pid" 2>/dev/null; wait "$$pid" 2>/dev/null; }; done
 		for id in "$$redis" "$$pg"; do [[ "$$id" =~ ^[a-f0-9]{64}$$ ]] && docker stop --time 5 "$$id" >/dev/null; done
-		rm -f -- "$$scratch/api" "$$scratch/api.log" "$$scratch/web.log"; rmdir -- "$$scratch"
+		rm -f -- "$$scratch/api" "$$scratch/api.log" "$$scratch/web.log" "$$scratch/customer.sqlite" "$$scratch/customer.sqlite-journal"; rmdir -- "$$scratch"
 	}
 	trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
 	(cd "$$api" && GOTOOLCHAIN=local go build -mod=readonly -o "$$scratch/api" ./cmd/api)
@@ -107,13 +107,17 @@ test-e2e: ## Run isolated disposable Go + Playwright WCAG 2.2 AA integration sui
 	export GOTOOLCHAIN=local NEXT_TELEMETRY_DISABLED=1 COMMERCE_DEMO=1 COMMERCE_AUTH_MODE= PLAYWRIGHT_BROWSERS_PATH="$$web/.cache/playwright"
 	read -r api_port web_port < <(python3 -c "from socket import socket; a,w=socket(),socket(); a.bind(('127.0.0.1',0)); w.bind(('127.0.0.1',0)); print(a.getsockname()[1], w.getsockname()[1])")
 	export HTTP_ADDR="127.0.0.1:$$api_port" COMMERCE_API_URL="http://127.0.0.1:$$api_port" BETTER_AUTH_URL="http://127.0.0.1:$$web_port"
-	"$$scratch/api" > "$$scratch/api.log" 2>&1 & api_pid=$$!
+	STOREFRONT_TEST_FIXTURES=1 "$$scratch/api" > "$$scratch/api.log" 2>&1 & api_pid=$$!
 	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" "$$1" >/dev/null; do kill -0 "$$2" || exit 1; sleep 0.25; done' _ "$$COMMERCE_API_URL/healthz" "$$api_pid"
 	(cd "$$web" && unset COMMERCE_PG_URL COMMERCE_REDIS_URL && exec env STOREFRONT_TEST_FIXTURES=1 node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "$$web_port") > "$$scratch/web.log" 2>&1 & web_pid=$$!
 	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" "$$1" >/dev/null; do kill -0 "$$2" || exit 1; sleep 0.25; done' _ "$$BETTER_AUTH_URL/sign-in" "$$web_pid"
 	export COMMERCE_TEST_HTTP_URL="$$COMMERCE_API_URL" STOREFRONT_TEST_URL="$$BETTER_AUTH_URL"
 	(cd "$$api" && go test -mod=readonly -race -count=1 -v -timeout=40s ./internal/storefrontflow)
-	(cd "$$web" && pnpm test)
+	(cd "$$web" && pnpm test storefront.spec.ts social-sign-in.spec.ts)
+	kill "$$web_pid"; wait "$$web_pid" || true; web_pid=''
+	(cd "$$web" && unset COMMERCE_PG_URL COMMERCE_REDIS_URL && exec env STOREFRONT_TEST_FIXTURES=0 STOREFRONT_AUTH_DB="$$scratch/customer.sqlite" node scripts/next-with-auth.ts start --port "$$web_port") > "$$scratch/web.log" 2>&1 & web_pid=$$!
+	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" "$$1" >/dev/null; do kill -0 "$$2" || exit 1; sleep 0.25; done' _ "$$BETTER_AUTH_URL/sign-in" "$$web_pid"
+	(cd "$$web" && pnpm test customer-account.spec.ts)
 
 test-outbox bench-outbox: ## Run isolated disposable Go + Postgres + RabbitMQ outbox test or benchmark
 	@docker info >/dev/null 2>&1 || { printf 'Docker daemon is not reachable. Start Docker first.\n' >&2; exit 1; }

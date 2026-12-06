@@ -1,12 +1,15 @@
-# Local social sign-in
+# Local customer sign-in
 
-`/sign-in` and `/register` are the storefront's customer account pages. They only
-show providers that are configured. Without a provider, the storefront reports
-that account access is unavailable instead of offering test accounts.
-Email/password enrollment is not enabled. A first-time social sign-in creates
-the local Better Auth profile; later sign-ins use the same commerce identity.
+`/sign-in` and `/register` support email and password after you start the store
+with `make dev` (or separately with `pnpm dev` for the web app). No OAuth
+credentials are needed for this flow. Registration requires a name, an email,
+and at least 12 password characters. Better Auth hashes passwords and stores
+accounts and sessions in `apps/web/.local/customer-auth/store.sqlite`. Keep
+that private directory and the local auth secret to preserve accounts across
+restarts. Next.js accesses Better Auth over the launcher's private local
+socket, not through a database connection.
 
-To enable social sign-in for the local test storefront:
+Google and GitHub are optional. To enable either method locally:
 
 1. Register a web OAuth client with each provider you want to enable. Use the
    exact origin in `BETTER_AUTH_URL` and append `/api/auth/callback/google` or
@@ -21,10 +24,10 @@ Use the exact configured origin when testing auth. When the browser opens
 `/sign-in` or `/register` through another local hostname on the same port, the
 storefront sends it to the configured origin before showing the form.
 
-Better Auth keeps social sessions in memory, separately from demo sessions.
-Signing in again with the same provider account uses the same Go owner ID,
-including after a restart. Accounts are not linked by email or shared across
-providers. The Go API still owns the cart, orders, and all business decisions.
-This setup is loopback-only, not a public deployment or a real payment flow.
+Signing in again with the same credentials or provider account uses the same
+Go owner ID. Methods are not linked by email: use the original method to
+find the same cart and orders. The Go API still owns all commerce data and
+decisions. This loopback-only setup does not send verification or password
+reset mail and is not a public deployment or a real payment flow.
 The disposable `make test-e2e` runner alone opts into fixture credentials;
 they are never available as choices in the storefront UI.

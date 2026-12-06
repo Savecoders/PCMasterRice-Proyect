@@ -18,32 +18,39 @@ const (
 
 var ErrUnauthorized = errors.New("invalid storefront credential")
 var socialSubject = regexp.MustCompile(`^social-(google|github)-[a-f0-9]{64}$`)
+var customerSubject = regexp.MustCompile(`^customer-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$`)
 
 type Verifier struct {
-	key    []byte
-	parser *jwt.Parser
-	social bool
+	key      []byte
+	parser   *jwt.Parser
+	customer bool
+	social   bool
+	fixtures bool
 }
 
 func New(secret string) (*Verifier, error) {
-	return newVerifier(secret, false)
+	return newVerifier(secret, Verifier{fixtures: true})
 }
 
 // NewSocial accepts provider-scoped identities instead of the fixture users.
 func NewSocial(secret string) (*Verifier, error) {
-	return newVerifier(secret, true)
+	return newVerifier(secret, Verifier{social: true})
 }
 
-func newVerifier(secret string, social bool) (*Verifier, error) {
+// NewCustomer recognizes stable storefront accounts, not email addresses.
+// Provider and fixture identities each require their own runtime opt-in.
+func NewCustomer(secret string, social, fixtures bool) (*Verifier, error) {
+	return newVerifier(secret, Verifier{customer: true, social: social, fixtures: fixtures})
+}
+
+func newVerifier(secret string, verifier Verifier) (*Verifier, error) {
 	if len(secret) < 32 {
 		return nil, errors.New("COMMERCE_API_SECRET must contain at least 32 bytes")
 	}
-	return &Verifier{
-		key:    []byte(secret),
-		social: social,
-		parser: jwt.NewParser(jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
-			jwt.WithIssuer(issuer), jwt.WithAudience(audience), jwt.WithIssuedAt(), jwt.WithExpirationRequired(), jwt.WithStrictDecoding()),
-	}, nil
+	verifier.key = []byte(secret)
+	verifier.parser = jwt.NewParser(jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+		jwt.WithIssuer(issuer), jwt.WithAudience(audience), jwt.WithIssuedAt(), jwt.WithExpirationRequired(), jwt.WithStrictDecoding())
+	return &verifier, nil
 }
 
 func (v *Verifier) Verify(ctx context.Context, credential string) (string, error) {
@@ -61,16 +68,11 @@ func (v *Verifier) Verify(ctx context.Context, credential string) (string, error
 	if lifetime := claims.ExpiresAt.Sub(claims.IssuedAt.Time); lifetime <= 0 || lifetime > maxLifetime {
 		return "", ErrUnauthorized
 	}
-	if v.social {
-		if socialSubject.MatchString(claims.Subject) {
-			return claims.Subject, nil
-		}
-		return "", ErrUnauthorized
+	subject := claims.Subject
+	if (v.customer && customerSubject.MatchString(subject)) ||
+		(v.social && socialSubject.MatchString(subject)) ||
+		(v.fixtures && (subject == "demo-shopper" || subject == "demo-other")) {
+		return subject, nil
 	}
-	switch claims.Subject {
-	case "demo-shopper", "demo-other":
-		return claims.Subject, nil
-	default:
-		return "", ErrUnauthorized
-	}
+	return "", ErrUnauthorized
 }

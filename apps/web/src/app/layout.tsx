@@ -18,7 +18,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" data-theme="light">
+    <html lang="es" data-theme="light" data-scroll-behavior="smooth">
       <body className="flex min-h-dvh flex-col bg-(--surface-paper) text-foreground antialiased">
         <a className="skip-link" href="#main">
           Saltar al contenido
