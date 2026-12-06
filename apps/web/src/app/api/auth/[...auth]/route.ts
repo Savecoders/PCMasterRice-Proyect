@@ -3,6 +3,7 @@ import { demoAccountForEmail } from '../../../../lib/demo-accounts';
 import { isAllowedAuthRequest } from '../../../../lib/demo-auth-config';
 import { handleSocialAuth } from '../../../../lib/social-auth-route';
 import { socialMode } from '../../../../lib/social-auth-config';
+import { authReturnPath, isAuthReturnPath } from '../../../../lib/auth-navigation';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -19,14 +20,16 @@ async function guarded(request: Request) {
   try {
     const config = validateAuthConfiguration();
     if (!isAllowedAuthRequest(request, config.origin)) return failure(403, 'forbidden');
+    let next = '/cart';
     if (url.pathname === '/api/auth/sign-in/email') {
       let body: unknown;
       try { body = await request.clone().json(); } catch { return failure(400, 'invalid_request'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return failure(400, 'invalid_request');
-      // No caller-controlled redirect destinations or additional credential operations.
+      // Only known storefront destinations are allowed; there are no arbitrary redirects.
       const input = body as Record<string, unknown>;
       if (Object.keys(input).some(key => !['email', 'password', 'callbackURL', 'rememberMe'].includes(key)) ||
-        (input.callbackURL !== undefined && input.callbackURL !== '/cart')) return failure(400, 'invalid_request');
+        (input.callbackURL !== undefined && !isAuthReturnPath(input.callbackURL))) return failure(400, 'invalid_request');
+      next = authReturnPath(input.callbackURL);
     }
     const auth = await getDemoAuth();
     const response = await auth.handler(request);
@@ -40,7 +43,7 @@ async function guarded(request: Request) {
       if (!account) return failure(401, 'unauthorized');
       safe = url.pathname === '/api/auth/get-session'
         ? { session: { expiresAt: data.session.expiresAt }, user: { name: account.subject } }
-        : { redirect: false, url: '/cart', user: { name: account.subject } };
+        : { redirect: false, url: next, user: { name: account.subject } };
     }
     // Reuse the original Headers, including every Set-Cookie; clear any stale Content-Length.
     response.headers.delete('content-length');

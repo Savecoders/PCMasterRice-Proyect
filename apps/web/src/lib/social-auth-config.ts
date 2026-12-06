@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { localAuthConfig } from './demo-auth-config.ts';
 import { socialProviders, socialSubjectPattern, type SocialProvider } from './social-providers.ts';
+import { accountHref, authReturnPath, isAuthReturnPath } from './auth-navigation.ts';
 
 type Environment = Readonly<Record<string, string | undefined>>;
 type ProviderCredentials = { clientId: string; clientSecret: string };
@@ -49,8 +50,12 @@ export function socialSubjectForEmail(email: string) {
 export function socialSignInBody(body: unknown, enabled: readonly SocialProvider[]): boolean {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
   const input = body as Record<string, unknown>;
+  const target = input.callbackURL;
   return !Object.keys(input).some(key => !['provider', 'callbackURL', 'errorCallbackURL'].includes(key))
     && enabled.some(provider => provider === input.provider)
-    && (input.callbackURL === undefined || input.callbackURL === '/cart')
-    && (input.errorCallbackURL === undefined || input.errorCallbackURL === '/sign-in?social=error');
+    && (target === undefined || isAuthReturnPath(target))
+    && (input.errorCallbackURL === undefined
+      || (['sign-in', 'register'] as const).some(intent =>
+        input.errorCallbackURL === accountHref(intent, target, true)
+        || (authReturnPath(target) === '/cart' && input.errorCallbackURL === accountHref(intent, undefined, true))));
 }

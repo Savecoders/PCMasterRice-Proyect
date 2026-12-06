@@ -7,6 +7,7 @@ import { demoConfig } from './demo-auth-config';
 import { demoAccounts, demoAccountForEmail } from './demo-accounts';
 import { getSocialAuth } from './social-auth';
 import { socialMode, socialSubjectForEmail } from './social-auth-config';
+import { accountHref } from './auth-navigation';
 
 async function initializeDemo(config: ReturnType<typeof demoConfig>) {
   // Only this private demo process owns these tables. Never use commerce storage.
@@ -55,20 +56,25 @@ export function getDemoAuth(): Promise<DemoAuth> {
   return shared.__commerceDemoAuth.promise;
 }
 
-export async function requireSubject() {
+export async function currentSubject() {
   try {
     if (socialMode()) {
       const session = await getSocialAuth().api.getSession({ headers: await headers() });
-      const owner = session && socialSubjectForEmail(session.user.email);
-      if (owner) return owner;
-    } else {
-      const auth = await getDemoAuth();
-      const session = await auth.api.getSession({ headers: await headers() });
-      const account = session && demoAccountForEmail(session.user.email, session.user.emailVerified);
-      if (account) return account.subject;
+      return session ? socialSubjectForEmail(session.user.email) : null;
     }
-  } catch { /* Fail closed without logging credentials or session material. */ }
-  redirect('/sign-in');
+    const auth = await getDemoAuth();
+    const session = await auth.api.getSession({ headers: await headers() });
+    return session ? demoAccountForEmail(session.user.email, session.user.emailVerified)?.subject ?? null : null;
+  } catch {
+    // Fail closed without logging credentials or session material.
+    return null;
+  }
+}
+
+export async function requireSubject(next?: unknown) {
+  const subject = await currentSubject();
+  if (subject) return subject;
+  redirect(accountHref('sign-in', next));
 }
 
 export function validateAuthConfiguration() { return demoConfig(); }

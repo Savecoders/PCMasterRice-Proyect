@@ -29,10 +29,12 @@ test('the same provider account has a stable pseudonymous owner, isolated from o
   assert.throws(() => socialEmail('google', ''));
 });
 
-test('social initiation accepts only an enabled provider and the fixed application redirects', () => {
+test('social initiation accepts only an enabled provider and approved application redirects', () => {
   assert.equal(socialSignInBody({ provider: 'google', callbackURL: '/cart', errorCallbackURL: '/sign-in?social=error' }, ['google']), true);
   assert.equal(socialSignInBody({ provider: 'github', callbackURL: '/cart' }, ['google']), false);
-  assert.equal(socialSignInBody({ provider: 'google', callbackURL: '/orders' }, ['google']), false);
+  assert.equal(socialSignInBody({ provider: 'google', callbackURL: '/orders', errorCallbackURL: '/register?next=%2Forders&social=error' }, ['google']), true);
+  assert.equal(socialSignInBody({ provider: 'google', callbackURL: '/orders', errorCallbackURL: '/sign-in?social=error' }, ['google']), false);
+  assert.equal(socialSignInBody({ provider: 'google', callbackURL: '//elsewhere.invalid' }, ['google']), false);
   assert.equal(socialSignInBody({ provider: 'google', idToken: {} }, ['google']), false);
 });
 

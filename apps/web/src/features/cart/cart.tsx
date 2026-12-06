@@ -60,7 +60,7 @@ export function CartLines({
 }
 
 export async function CartView({ checkout = false }: { checkout?: boolean }) {
-  const subject = await requireSubject();
+  const subject = await requireSubject(checkout ? "/checkout" : "/cart");
   let cart;
   try {
     cart = await api("/v1/cart", cartSchema, { subject });

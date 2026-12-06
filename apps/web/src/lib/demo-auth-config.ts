@@ -24,7 +24,7 @@ export function demoConfig(env: DemoEnvironment = process.env) {
 }
 
 // Next.js may normalize request.url to localhost and mirror Host into x-forwarded-*.
-function isLocalAuthAuthority(request: Request, expectedOrigin: string): boolean {
+export function isLocalAuthAuthority(request: Request, expectedOrigin: string): boolean {
   const url = new URL(request.url);
   const expectedHost = new URL(expectedOrigin).host;
   const host = request.headers.get('host');

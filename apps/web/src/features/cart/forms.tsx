@@ -23,6 +23,7 @@ export function CartForm({
   return (
     <form action={action} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="sku" value={sku} />
+      {add && <input type="hidden" name="next" value={`/products/${encodeURIComponent(sku)}`} />}
       <div className="flex w-24 flex-col gap-1.5">
         <label
           htmlFor={qtyId}

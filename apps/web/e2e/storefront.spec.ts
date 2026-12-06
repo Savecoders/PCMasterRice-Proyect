@@ -8,9 +8,9 @@ const rejectedOrder = "/orders/10000000-0000-4000-8000-000000000002";
 async function signIn(page: Page, account: string, password: string | undefined) {
   if (!password) throw new Error("Use the disposable demo credentials from the runner.");
   await page.goto("/sign-in");
-  const accountField = page.getByLabel("Cuenta");
-  await accountField.fill(account);
-  await page.getByLabel("Clave").fill(password);
+  const accountField = page.getByRole("combobox", { name: "Perfil de prueba" });
+  await accountField.selectOption(account);
+  await page.getByLabel("Clave de prueba").fill(password);
   await page.locator("form").filter({ has: accountField }).locator("button[type=submit]").click();
   await expect(page).not.toHaveURL(/\/sign-in\/?(?:\?|$)/);
 }
@@ -84,8 +84,8 @@ test("rejects public enrollment and revokes local demo sessions on sign-out", as
 
   await page.goto("/cart");
   await expect(page).toHaveURL(/\/sign-in\/?(?:\?|$)/);
-  await page.getByLabel("Cuenta").fill("demo-shopper");
-  await page.getByLabel("Clave").fill("not-the-configured-demo-password");
+  await page.getByRole("combobox", { name: "Perfil de prueba" }).selectOption("demo-shopper");
+  await page.getByLabel("Clave de prueba").fill("not-the-configured-demo-password");
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByText(/Acceso rechazado/)).toBeVisible();
   await page.goto("/cart");
@@ -95,6 +95,7 @@ test("rejects public enrollment and revokes local demo sessions on sign-out", as
   await expect(page).toHaveURL(/\/cart$/);
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByRole("heading", { name: "Acceso de prueba" })).toBeVisible();
   const sessionPath = "/api/auth/get-session";
   await expect.poll(async () => {
     const response = await page.request.get(sessionPath);

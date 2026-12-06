@@ -80,7 +80,7 @@ function OrderProgress({ status }: { status: Order["status"] }) {
 }
 
 export async function Orders({ id }: { id?: string }) {
-  const subject = await requireSubject();
+  const subject = await requireSubject(id ? `/orders/${encodeURIComponent(id)}` : "/orders");
   let orders: Order[];
   try {
     orders = id

@@ -1,7 +1,10 @@
 # Local social sign-in
 
-`/sign-in` always shows Google and GitHub. The default mode leaves those buttons
-disabled and keeps the two demo accounts available.
+`/sign-in` and `/register` only show providers that are ready to use. In the default
+mode, sign-in offers a choice between the two test profiles and registration
+explains why customer accounts are unavailable. Email/password enrollment
+remains disabled. A first-time social sign-in creates the local Better Auth
+profile through the provider; later sign-ins use the same commerce identity.
 
 To enable social sign-in for the local test storefront:
 
@@ -13,6 +16,10 @@ To enable social sign-in for the local test storefront:
 3. Set the client ID and secret for each enabled provider in the storefront
    environment as listed in [the template](.env.example). Never commit credentials.
    Restart both applications after changing the environment.
+
+Use the exact configured origin when testing auth. When the browser opens
+`/sign-in` or `/register` through another local hostname on the same port, the
+storefront sends it to the configured origin before showing the form.
 
 Better Auth keeps social sessions in memory, separately from demo sessions.
 Signing in again with the same provider account uses the same Go owner ID,

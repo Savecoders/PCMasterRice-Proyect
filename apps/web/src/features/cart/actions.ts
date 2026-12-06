@@ -6,7 +6,7 @@ import { api, errorMessage } from '../../lib/api';
 import { cartSchema, checkoutSchema, orderSchema, quantitySchema } from '../../lib/contracts';
 export type ActionResult = { message: string; ok: boolean };
 export async function updateCart(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const subject = await requireSubject();
+  const subject = await requireSubject(form.get('next') ?? '/cart');
   const parsed = quantitySchema.safeParse({ sku: form.get('sku'), quantity: form.get('quantity') });
   if (!parsed.success) return { ok: false, message: 'Indica una cantidad entera entre 0 y 10.' };
   try {
@@ -16,7 +16,7 @@ export async function updateCart(_previous: ActionResult, form: FormData): Promi
   } catch (error) { return { ok: false, message: errorMessage(error) }; }
 }
 export async function createOrder(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const subject = await requireSubject();
+  const subject = await requireSubject('/checkout');
   const parsed = checkoutSchema.safeParse({ revision: form.get('revision'), expectedTotalCents: form.get('expectedTotalCents') });
   if (!parsed.success) return { ok: false, message: 'Revisa el carrito antes de crear el pedido.' };
   let id: string;

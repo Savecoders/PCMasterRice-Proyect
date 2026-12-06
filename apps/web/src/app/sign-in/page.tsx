@@ -1,6 +1,5 @@
-import { SignIn } from '../../features/auth/sign-in';
-import { publicSocialProviders, socialMode } from '../../lib/social-auth-config';
+import { AccountPage, type AccountQuery } from '../../features/auth/account-page';
 export const dynamic = 'force-dynamic';
-export default async function Page({ searchParams }: { searchParams: Promise<{ social?: string | string[] }> }) {
-  return <SignIn enabledProviders={publicSocialProviders()} socialOnly={socialMode()} socialError={(await searchParams).social === 'error'} />;
+export default async function Page({ searchParams }: { searchParams: Promise<AccountQuery> }) {
+  return <AccountPage intent="sign-in" query={await searchParams} />;
 }
