@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { CompareTray } from "../catalog/compare-client";
 
 const AUTH_ROUTES = new Set(["/sign-in", "/register"]);
 
@@ -38,6 +39,7 @@ export function AppShell({
         {children}
       </main>
       {footer}
+      <CompareTray />
     </>
   );
 }

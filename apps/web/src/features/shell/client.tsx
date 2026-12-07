@@ -19,6 +19,7 @@ const useMenu = create<{ open: boolean; toggle: () => void; close: () => void }>
 const navItems = [
   { href: "/#catalogo", match: "/", label: "CATÁLOGO", prefetch: undefined },
   { href: "/#categorias", match: "", label: "CATEGORÍAS", prefetch: undefined },
+  { href: "/compare", match: "/compare", label: "COMPARAR", prefetch: undefined },
   { href: "/#ensamblaje", match: "", label: "ENSAMBLAJE", prefetch: undefined },
   { href: "/orders", match: "/orders", label: "MIS PEDIDOS", prefetch: false as const },
 ];
