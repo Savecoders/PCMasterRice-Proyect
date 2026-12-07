@@ -73,6 +73,40 @@ Validación sobre `0d1de15` con cambios locales sin commit; no certifica esa rev
 - Desde la raíz, `make test-e2e` pasó contra el build de producción, con PostgreSQL y Redis desechables. La integración Go con `-race` verificó persistencia del carrito, importes, deduplicación del checkout y aislamiento de pedidos. Playwright pasó sus 3 pruebas y cubrió el checkout sin cobros y los cuatro estados de pedido. Axe no detectó infracciones en los chequeos automatizados WCAG 2.2 AA de catálogo, carrito, checkout ni seguimiento; no reemplaza una auditoría manual.
 - Muestra local del catálogo en Chromium sin interfaz (390 × 844, clic en «Menú»): **LCP 384 ms**, **CLS 0,023**, **INP 24 ms**. Es una sola medición de laboratorio, no un resultado de campo.
 
+### Fase 2B — Evolución funcional del e-commerce (componentes PC, audio/headsets, periféricos y gadgets)
+
+Extensión incremental sobre `apps/api/` y `apps/web/` (sin bloquear el inicio del ERP en la Fase 3A ni romper la frontera arquitectónica). **Regla invariable:** toda lógica de negocio (especificaciones, filtros, compatibilidad, precios de bundles, listas de espera y validación de identidad) vive en **Go (`apps/api/`)**; Next.js (`apps/web/`) permanece como capa fina de presentación con `@usalyt/ui`, WCAG 2.2 AA (`0` violaciones `axe-core`) y **cero datos fabricados** (sin reseñas, calificaciones ni conteos de usuarios inventados).
+
+#### Nivel 1 — Funcionalidades de alto impacto (implementables antes de ERP/Stripe)
+1. **Especificaciones estructuradas, taxonomía ampliada y filtrado multifaceta (base obligatoria):**
+   - Ampliar el catálogo más allá de los 6 componentes base hacia **Audio y headsets**, **Periféricos** (teclados/mouse), **Monitores** y **Gadgets y accesorios** (hubs/docks USB-C).
+   - Agregar `brand` y `specs` (`jsonb`) en `catalog_products` (ej. `socket`, `vram`, `tdp`, `conexion`, `drivers`, `anc`, `bateria`, `switches`, `dpi`, `panel`, `puertos`) con migración aditiva `0004_catalog_specs.up.sql`.
+   - Extender `GET /v1/catalog` con ordenamiento validado por allowlist (`sku`, `price_asc`, `price_desc`, `available`), rango de precios en centavos USD (`minPrice`, `maxPrice`) y filtro por `brand`, además de búsqueda sobre `sku`, `name` y `brand`.
+2. **Comparador técnico lado a lado (`/compare?skus=...`):**
+   - Endpoint `GET /v1/catalog/compare?skus=...` en Go (1–4 SKUs únicos válidos reutilizando `Repository.Find`).
+   - Bandeja ligera de comparación en cliente (Zustand solo para estado de UI + URL compartible) y matriz `@usalyt/ui` con `tabular-nums`, resaltado de diferencias y filtro «Solo diferencias».
+3. **Armador guiado de PC con validación de compatibilidad (`/builder`):**
+   - Selector por ranura (CPU → Motherboard → RAM → GPU → SSD → PSU → Gabinete → periféricos/headset opcionales).
+   - Go valida reglas reales (socket, generación DDR, consumo estimado vs. holgura de PSU), sugiere alternativos en stock/ETA y agrega la configuración completa al carrito en Redis en un solo paso.
+4. **Lista de espera FIFO por reposición («Avísame cuando vuelva»):**
+   - Suscripción en PDP para SKUs sin stock, enlazada a la cuenta autenticada en Go y preparada para integrarse con la lista de espera FIFO del ERP (Fase 3B/4).
+5. **Listas guardadas / wishlists y bundles con precio en servidor:**
+   - Listas persistentes por cuenta (ej. setup de oficina o gaming) y combinaciones sugeridas en PDP y carrito calculadas exclusivamente en Go.
+
+#### Nivel 2 — Mejoras rápidas de conversión sobre `@usalyt/ui`
+- **Carrito deslizable (drawer)** con `@usalyt/ui/sheet` / `drawer` para ver subtotales y ajustar cantidades sin abandonar el catálogo.
+- **Búsqueda instantánea (`⌘K`)** con `@usalyt/ui/command` filtrando por SKU, marca, modelo o categoría con badge de stock y precio USD.
+- **Estimador de entrega y garantía (Ecuador):** retiro local en Guayaquil vs. envío nacional (costo/ETA referencial) y seguimiento de garantía/RMA por línea de pedido.
+- **Reseñas y preguntas verificadas:** habilitar únicamente cuando existan pedidos reales en estado `CONFIRMED` (nunca con datos semilla simulados).
+
+#### Nivel 3 — Capacidades sujetas a Fases 3–4
+- **Stripe Checkout alojado** con compensación Saga automática (reembolso o backorder ante contención de última unidad).
+- **Facturación electrónica SRI** (consumidor final vs. RUC/cédula para pymes en Ecuador, cumpliendo higiene PII/LOPDP en logs).
+- **Sincronización en vivo de stock de 3 estados** desde el ERP vía RabbitMQ (`ecommerce.catalog.sync`, `ecommerce.stock.sync`).
+
+#### Secuencia recomendada de ejecución
+`#1 (specs, categorías, filtros/ordenamiento)` → `#2 (comparador /compare)` → `#3 (armador /builder)` → `#4 (lista de espera FIFO)` → `#5 (wishlists/bundles)` y mejoras de Nivel 2. Todo depende de `#1` para evitar lógica frágil sobre descripciones de texto plano.
+
 #### Stack del storefront
 
 Versiones estables verificadas en el [registro público de npm](https://registry.npmjs.org/) el **2026-11-30**. Volver a comprobar las versiones estables y sus compatibilidades al inicializar la app, y fijar versiones exactas en `package.json` y el lockfile. No dejar etiquetas `latest`, previews ni rangos abiertos para estas dependencias.
