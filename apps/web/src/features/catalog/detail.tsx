@@ -6,9 +6,10 @@ import { AspectRatio } from "@usalyt/ui/aspect-ratio";
 import { Card } from "@usalyt/ui/card";
 import { Separator } from "@usalyt/ui/separator";
 import { api, CommerceError, errorMessage } from "../../lib/api";
-import { money, productSchema } from "../../lib/contracts";
+import { formatSpecLabel, money, productSchema } from "../../lib/contracts";
 import { CartForm } from "../cart/forms";
 import { Availability, formatRestockDate } from "./catalog";
+import { CompareToggleButton } from "./compare-client";
 import { productVisual } from "./media";
 
 export async function ProductDetail({ sku }: { sku: string }) {
@@ -33,7 +34,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
   const visual = productVisual(product.sku, product.category, product.name);
   const specs = [
     { label: "SKU", value: product.sku, sub: "Código maestro" },
-    { label: "CATEGORÍA", value: product.category, sub: "Línea hardware" },
+    { label: "MARCA", value: product.brand || "PcMasterPiece", sub: product.category },
     {
       label: "DISPONIBILIDAD",
       value:
@@ -49,6 +50,9 @@ export async function ProductDetail({ sku }: { sku: string }) {
     },
     { label: "GARANTÍA", value: "1 año", sub: "Soporte PcMasterPiece" },
   ];
+  const technicalSpecs = Object.entries(product.specs).sort(([a], [b]) =>
+    formatSpecLabel(a).localeCompare(formatSpecLabel(b), "es")
+  );
 
   return (
     <div className="space-y-10">
@@ -107,7 +111,10 @@ export async function ProductDetail({ sku }: { sku: string }) {
             </p>
           </div>
 
-          <Availability product={product} />
+          <div className="flex flex-wrap items-center gap-3">
+            <Availability product={product} />
+            <CompareToggleButton sku={product.sku} name={product.name} />
+          </div>
 
           <div className="rounded-[18px] border border-border bg-card p-6 shadow-(--shadow-subtle-2)">
             <p className="m-0 font-mono text-xs tracking-[0.1em] text-muted-foreground uppercase">
@@ -154,13 +161,19 @@ export async function ProductDetail({ sku }: { sku: string }) {
               </p>
               <ul className="m-0 flex list-none flex-wrap gap-2.5 p-0">
                 {product.alternatives.map((altSku) => (
-                  <li key={altSku}>
+                  <li key={altSku} className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/products/${encodeURIComponent(altSku)}`}
                       className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 font-mono text-xs font-semibold text-foreground no-underline transition-colors hover:border-hairline-strong hover:text-primary"
                     >
                       <span>{altSku}</span>
                       <span aria-hidden="true">→</span>
+                    </Link>
+                    <Link
+                      href={`/compare?skus=${encodeURIComponent(`${product.sku},${altSku}`)}`}
+                      className="inline-flex items-center rounded-full px-3 py-2 text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    >
+                      Comparar lado a lado
                     </Link>
                   </li>
                 ))}
@@ -176,7 +189,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
       >
         <div className="grid grid-cols-1 lg:grid-cols-[210px_repeat(5,1fr)]">
           <div className="flex flex-col justify-center bg-inverse-canvas px-6 py-5 text-inverse-ink">
-            <span className="font-mono text-[10px] tracking-[0.16em] text-signal-orange uppercase">
+            <span className="font-mono text-[11px] tracking-[0.16em] text-signal-orange uppercase">
               Ficha hardware
             </span>
             <h2 className="mt-1 mb-0 text-sm font-semibold tracking-[0.06em] text-inverse-ink uppercase">
@@ -189,7 +202,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
               key={spec.label}
               className="border-t border-border px-5 py-4 lg:border-t-0 lg:border-l"
             >
-              <p className="m-0 font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+              <p className="m-0 font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
                 {spec.label}
               </p>
               <p className="mt-1.5 mb-0 font-mono text-sm font-semibold text-foreground tabular-nums">
@@ -201,6 +214,24 @@ export async function ProductDetail({ sku }: { sku: string }) {
             </div>
           ))}
         </div>
+
+        {technicalSpecs.length > 0 && (
+          <dl className="m-0 grid grid-cols-1 border-t border-border sm:grid-cols-2 lg:grid-cols-3">
+            {technicalSpecs.map(([key, value]) => (
+              <div
+                key={key}
+                className="border-b border-border px-6 py-4 sm:odd:border-r lg:border-r lg:nth-[3n]:border-r-0"
+              >
+                <dt className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                  {formatSpecLabel(key)}
+                </dt>
+                <dd className="mt-1 mb-0 text-sm font-medium text-foreground">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </section>
     </div>
   );

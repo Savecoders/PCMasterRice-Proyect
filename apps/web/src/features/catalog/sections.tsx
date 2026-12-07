@@ -28,16 +28,28 @@ const categoryTiles = [
       "Plataformas AM5 y multinúcleo para estaciones de trabajo, desarrollo y rendimiento sostenido.",
   },
   {
-    category: "Memorias",
-    title: "Memorias DDR5",
+    category: "Audio y headsets",
+    title: "Audio y headsets",
     summary:
-      "Kits dual-channel de baja latencia validados para estabilidad térmica y carga intensiva.",
+      "Headsets inalámbricos de baja latencia y audífonos over-ear con cancelación activa de ruido.",
   },
   {
-    category: "Almacenamiento",
-    title: "Almacenamiento NVMe",
+    category: "Periféricos",
+    title: "Periféricos",
     summary:
-      "Unidades M.2 de alta velocidad para arranque instantáneo, edición y flujos profesionales.",
+      "Teclados mecánicos compactos 75% hot-swap y mouse ultraligeros para precisión diaria.",
+  },
+  {
+    category: "Monitores",
+    title: "Monitores",
+    summary:
+      "Paneles IPS QHD de alta tasa de refresco calibrados para trabajo y juego fluido.",
+  },
+  {
+    category: "Gadgets y accesorios",
+    title: "Gadgets y hubs USB-C",
+    summary:
+      "Docks multipuerto de aluminio con carga PD de 100 W, video 4K y conectividad Gigabit.",
   },
 ];
 

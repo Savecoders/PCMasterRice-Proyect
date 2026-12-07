@@ -17,6 +17,12 @@ export default async function Home({
   const isFiltered = Boolean(
     (typeof search.q === 'string' && search.q.trim()) ||
       (typeof search.category === 'string' && search.category.trim()) ||
+      (typeof search.brand === 'string' && search.brand.trim()) ||
+      (typeof search.sort === 'string' && search.sort.trim()) ||
+      (typeof search.minUsd === 'string' && search.minUsd.trim()) ||
+      (typeof search.maxUsd === 'string' && search.maxUsd.trim()) ||
+      (typeof search.minPrice === 'string' && search.minPrice.trim()) ||
+      (typeof search.maxPrice === 'string' && search.maxPrice.trim()) ||
       search.available === 'true'
   );
 
