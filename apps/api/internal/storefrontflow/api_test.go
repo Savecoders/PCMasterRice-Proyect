@@ -93,11 +93,28 @@ func TestStorefrontAPI(t *testing.T) {
 	}
 	detail := check("GET", "/v1/catalog/GPU-4070", "", nil, 200)
 	var product struct {
-		RestockETA   *string  `json:"restockEta"`
-		Alternatives []string `json:"alternatives"`
+		Brand        string            `json:"brand"`
+		RestockETA   *string           `json:"restockEta"`
+		Alternatives []string          `json:"alternatives"`
+		Specs        map[string]string `json:"specs"`
 	}
-	if err := json.Unmarshal(detail.body, &product); err != nil || product.RestockETA == nil || len(product.Alternatives) != 1 || product.Alternatives[0] != "GPU-4060" {
-		t.Fatalf("expected ETA and alternative: %s (%v)", detail.body, err)
+	if err := json.Unmarshal(detail.body, &product); err != nil || product.Brand != "Gigabyte" || product.RestockETA == nil || len(product.Alternatives) != 1 || product.Alternatives[0] != "GPU-4060" || product.Specs["vram"] == "" {
+		t.Fatalf("expected ETA, brand, specs, and alternative: %s (%v)", detail.body, err)
+	}
+	faceted := check("GET", "/v1/catalog?brand=HyperX&sort=price_asc&minPrice=10000&maxPrice=20000", "", nil, 200)
+	var facetedRes struct {
+		Items  []struct{ SKU string } `json:"items"`
+		Brands []string               `json:"brands"`
+	}
+	if err := json.Unmarshal(faceted.body, &facetedRes); err != nil || len(facetedRes.Items) != 1 || facetedRes.Items[0].SKU != "AUD-CLOUD3" || len(facetedRes.Brands) < 5 {
+		t.Fatalf("catalog faceted filter: %s (%v)", faceted.body, err)
+	}
+	compared := check("GET", "/v1/catalog/compare?skus=GPU-4060,AUD-CLOUD3", "", nil, 200)
+	var compareRes struct {
+		Items []struct{ SKU string } `json:"items"`
+	}
+	if err := json.Unmarshal(compared.body, &compareRes); err != nil || len(compareRes.Items) != 2 || compareRes.Items[0].SKU != "GPU-4060" || compareRes.Items[1].SKU != "AUD-CLOUD3" {
+		t.Fatalf("catalog compare order: %s (%v)", compared.body, err)
 	}
 	check("GET", "/v1/cart", "", nil, 401)
 	check("PUT", "/v1/cart/GPU-4060", buyer, map[string]int{"quantity": 2, "priceCents": 1}, 400)

@@ -9,6 +9,8 @@ migration owner. Application startup does not run SQL; there are no destructive 
   Older Phase 1 rows remain ownerless and are not exposed in the storefront. The read
   model also accepts confirmed and compensated sample states; the checkout endpoint
   creates only `PAYMENT_PROCESSING`.
+- `0004_catalog_specs.up.sql` adds `brand` and structured `specs` (`jsonb` object) columns
+  to `catalog_products` with an index on `brand` for faceted storefront filtering and comparison.
 `outbox_events` stores unique event IDs and immutable validated envelope bytes.
 The pending partial index supports due-time polling and recoverable leases via
 `next_attempt_at`; `attempts` starts at zero and `published_at` is initially null.

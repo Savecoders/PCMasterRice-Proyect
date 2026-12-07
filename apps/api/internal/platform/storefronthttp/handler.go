@@ -124,6 +124,8 @@ func routePattern(path string) string {
 	switch {
 	case path == "/v1/catalog":
 		return "/v1/catalog"
+	case path == "/v1/catalog/compare":
+		return "/v1/catalog/compare"
 	case strings.HasPrefix(path, "/v1/catalog/"):
 		return "/v1/catalog/{sku}"
 	case path == "/v1/cart":
@@ -194,6 +196,26 @@ func clean(s string, limit int) (string, bool) {
 	}
 	return strings.Join(strings.Fields(s), " "), true
 }
+func parsePriceCents(raw string) (*int64, bool) {
+	if raw == "" {
+		return nil, true
+	}
+	v, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || v < 0 || v > catalog.MaxPriceCents {
+		return nil, false
+	}
+	return &v, true
+}
+
+func isAllowedCatalogParam(key string) bool {
+	switch key {
+	case "q", "category", "brand", "available", "sort", "minPrice", "maxPrice", "page":
+		return true
+	default:
+		return false
+	}
+}
+
 func filter(raw string) (catalog.Filter, bool) {
 	f := catalog.Filter{Page: 1}
 	if len(raw) > 1024 {
@@ -204,7 +226,7 @@ func filter(raw string) (catalog.Filter, bool) {
 		return f, false
 	}
 	for k, v := range q {
-		if len(v) != 1 || (k != "q" && k != "category" && k != "available" && k != "page") {
+		if len(v) != 1 || !isAllowedCatalogParam(k) {
 			return f, false
 		}
 	}
@@ -217,11 +239,36 @@ func filter(raw string) (catalog.Filter, bool) {
 	if !ok {
 		return f, false
 	}
+	f.Brand, ok = clean(q.Get("brand"), 60)
+	if !ok {
+		return f, false
+	}
+	if v, exists := q["sort"]; exists {
+		if !catalog.ValidSort(v[0]) {
+			return f, false
+		}
+		f.Sort = v[0]
+	}
 	if v, exists := q["available"]; exists {
 		if v[0] != "true" && v[0] != "false" {
 			return f, false
 		}
 		f.AvailableOnly = v[0] == "true"
+	}
+	if v, exists := q["minPrice"]; exists {
+		f.MinPriceCents, ok = parsePriceCents(v[0])
+		if !ok {
+			return f, false
+		}
+	}
+	if v, exists := q["maxPrice"]; exists {
+		f.MaxPriceCents, ok = parsePriceCents(v[0])
+		if !ok {
+			return f, false
+		}
+	}
+	if f.MinPriceCents != nil && f.MaxPriceCents != nil && *f.MinPriceCents > *f.MaxPriceCents {
+		return f, false
 	}
 	if v, exists := q["page"]; exists {
 		n, err := strconv.Atoi(v[0])
@@ -233,9 +280,43 @@ func filter(raw string) (catalog.Filter, bool) {
 	return f, true
 }
 
+func parseCompareSKUs(raw string) ([]string, bool) {
+	if len(raw) == 0 || len(raw) > 256 {
+		return nil, false
+	}
+	q, err := url.ParseQuery(raw)
+	if err != nil || len(q) != 1 {
+		return nil, false
+	}
+	values, exists := q["skus"]
+	if !exists || len(values) != 1 || values[0] == "" {
+		return nil, false
+	}
+	parts := strings.Split(values[0], ",")
+	if len(parts) < 1 || len(parts) > catalog.MaxCompareSKUs {
+		return nil, false
+	}
+	seen := make(map[string]struct{}, len(parts))
+	skus := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if !orders.ValidSKU(part) {
+			return nil, false
+		}
+		if _, dup := seen[part]; dup {
+			return nil, false
+		}
+		seen[part] = struct{}{}
+		skus = append(skus, part)
+	}
+	return skus, true
+}
+
 func normalizeProduct(p catalog.Product) catalog.Product {
 	if p.Alternatives == nil {
 		p.Alternatives = []string{}
+	}
+	if p.Specs == nil {
+		p.Specs = map[string]string{}
 	}
 	return p
 }
@@ -277,10 +358,35 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if v.Categories == nil {
 			v.Categories = []string{}
 		}
+		if v.Brands == nil {
+			v.Brands = []string{}
+		}
 		for i, p := range v.Items {
 			v.Items[i] = normalizeProduct(p)
 		}
 		h.send(w, r, 200, v)
+		return
+	}
+	if path == "/v1/catalog/compare" && r.Method == http.MethodGet {
+		skus, ok := parseCompareSKUs(r.URL.RawQuery)
+		if !ok {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		found, err := h.catalog.Find(ctx, skus)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		items := make([]catalog.Product, 0, len(skus))
+		for _, sku := range skus {
+			if p, exists := found[sku]; exists {
+				items = append(items, normalizeProduct(p))
+			}
+		}
+		h.send(w, r, 200, struct {
+			Items []catalog.Product `json:"items"`
+		}{Items: items})
 		return
 	}
 	if strings.HasPrefix(path, "/v1/catalog/") && r.Method == http.MethodGet {

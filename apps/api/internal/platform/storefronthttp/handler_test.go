@@ -115,6 +115,13 @@ func TestRejectsHaveNoEffects(t *testing.T) {
 		{"duplicate query", "GET", "/v1/catalog?page=1&page=2", "", "", "invalid_request", 400},
 		{"tokens", "GET", "/v1/catalog?q=a+b+c+d+e+f+g+h+i", "", "", "invalid_request", 400},
 		{"unknown query", "GET", "/v1/catalog?owner=other", "", "", "invalid_request", 400},
+		{"bad sort", "GET", "/v1/catalog?sort=popular", "", "", "invalid_request", 400},
+		{"negative minPrice", "GET", "/v1/catalog?minPrice=-1", "", "", "invalid_request", 400},
+		{"inverted price range", "GET", "/v1/catalog?minPrice=50000&maxPrice=10000", "", "", "invalid_request", 400},
+		{"compare missing query", "GET", "/v1/catalog/compare", "", "", "invalid_request", 400},
+		{"compare too many skus", "GET", "/v1/catalog/compare?skus=A,B,C,D,E", "", "", "invalid_request", 400},
+		{"compare duplicate sku", "GET", "/v1/catalog/compare?skus=SKU,SKU", "", "", "invalid_request", 400},
+		{"compare invalid sku", "GET", "/v1/catalog/compare?skus=SKU,bad", "", "", "invalid_request", 400},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cat := &fakeCatalog{}
@@ -138,7 +145,9 @@ func TestRoutesAndRepricing(t *testing.T) {
 		status             int
 		contains           string
 	}{
-		{"GET", "/v1/catalog", "", 200, `"items":[]`},
+		{"GET", "/v1/catalog", "", 200, `"brands":[]`},
+		{"GET", "/v1/catalog?brand=HyperX&sort=price_asc&minPrice=5000&maxPrice=30000", "", 200, `"items":[]`},
+		{"GET", "/v1/catalog/compare?skus=SKU", "", 200, `"specs":{}`},
 		{"GET", "/v1/catalog/SKU", "", 200, `"alternatives":[]`},
 		{"GET", "/v1/cart", "", 200, `"totalCents":250`},
 		{"PUT", "/v1/cart/SKU", `{"quantity":2}`, 200, `"totalCents":250`},
