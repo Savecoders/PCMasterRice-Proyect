@@ -56,6 +56,42 @@ const skuVisuals: Record<string, HardwareVisual> = {
     width: 800,
     height: 600,
   },
+  "AUD-CLOUD3": {
+    src: "/images/aud-cloud3.jpg",
+    alt: "Headset inalámbrico negro mate con horquillas de aluminio cepillado y micrófono desmontable",
+    width: 800,
+    height: 600,
+  },
+  "AUD-WH720": {
+    src: "/images/aud-wh720.jpg",
+    alt: "Audífonos inalámbricos over-ear con cancelación activa de ruido en acabado carbón mate",
+    width: 800,
+    height: 600,
+  },
+  "KEY-K65": {
+    src: "/images/key-k65.jpg",
+    alt: "Teclado mecánico compacto 75% inalámbrico en aluminio negro mate con perilla giratoria",
+    width: 800,
+    height: 600,
+  },
+  "MOU-GPX2": {
+    src: "/images/mou-gpx2.jpg",
+    alt: "Mouse inalámbrico simétrico ultraligero en acabado negro mate",
+    width: 800,
+    height: 600,
+  },
+  "MON-G27Q": {
+    src: "/images/mon-g27q.jpg",
+    alt: "Monitor plano de 27 pulgadas QHD con biseles delgados y soporte de aluminio cepillado",
+    width: 800,
+    height: 600,
+  },
+  "GAD-DOCK7": {
+    src: "/images/gad-dock7.jpg",
+    alt: "Hub USB-C 8 en 1 de aluminio anodizado con cable trenzado",
+    width: 800,
+    height: 600,
+  },
 };
 
 const categoryVisuals: Record<string, HardwareVisual> = {
@@ -64,6 +100,10 @@ const categoryVisuals: Record<string, HardwareVisual> = {
   Memorias: skuVisuals["RAM-32G"],
   Almacenamiento: skuVisuals["SSD-1TB"],
   Fuentes: skuVisuals["PSU-750"],
+  "Audio y headsets": skuVisuals["AUD-CLOUD3"],
+  Periféricos: skuVisuals["KEY-K65"],
+  Monitores: skuVisuals["MON-G27Q"],
+  "Gadgets y accesorios": skuVisuals["GAD-DOCK7"],
 };
 
 export function productVisual(sku: string, category: string, name: string): HardwareVisual {
