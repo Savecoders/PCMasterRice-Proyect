@@ -168,6 +168,67 @@ func TestStorefrontAPI(t *testing.T) {
 	check("GET", "/v1/orders/"+id, buyer, nil, 200)
 	check("GET", "/v1/orders/"+id, other, nil, 404)
 	assertEmpty(t, check("GET", "/v1/cart", buyer, nil, 200))
+
+	// Builder compatibility validation and atomic batch add-to-cart (isolated to demo-other).
+	badBuild := map[string]any{
+		"slots": map[string]string{
+			"cpu":         "CPU-7600",
+			"motherboard": "MB-B760M",
+			"ram":         "RAM-32G",
+			"gpu":         "GPU-4060",
+			"psu":         "PSU-450",
+		},
+	}
+	badEvalRes := check("POST", "/v1/builder/evaluate", "", badBuild, 200)
+	var badEval struct {
+		Compatible bool `json:"compatible"`
+		Issues     []struct {
+			Code         string                 `json:"code"`
+			Alternatives []struct{ SKU string } `json:"alternatives"`
+		} `json:"issues"`
+	}
+	if err := json.Unmarshal(badEvalRes.body, &badEval); err != nil || badEval.Compatible || len(badEval.Issues) < 3 {
+		t.Fatalf("expected incompatible build report: %s (%v)", badEvalRes.body, err)
+	}
+	check("POST", "/v1/cart/batch", other, badBuild, 409)
+	assertEmpty(t, check("GET", "/v1/cart", other, nil, 200))
+
+	goodBuild := map[string]any{
+		"slots": map[string]string{
+			"cpu":         "CPU-7600",
+			"motherboard": "MB-B650M",
+			"ram":         "RAM-32G",
+			"gpu":         "GPU-4060",
+			"storage":     "SSD-1TB",
+			"psu":         "PSU-650",
+			"case":        "CASE-4000D",
+		},
+	}
+	goodEvalRes := check("POST", "/v1/builder/evaluate", "", goodBuild, 200)
+	var goodEval struct {
+		Compatible          bool  `json:"compatible"`
+		CompleteCore        bool  `json:"completeCore"`
+		AllInStock          bool  `json:"allInStock"`
+		TotalCents          int64 `json:"totalCents"`
+		EstimatedWatts      int   `json:"estimatedWatts"`
+		RecommendedPSUWatts int   `json:"recommendedPsuWatts"`
+		SelectedPSUWatts    int   `json:"selectedPsuWatts"`
+	}
+	if err := json.Unmarshal(goodEvalRes.body, &goodEval); err != nil ||
+		!goodEval.Compatible || !goodEval.CompleteCore || !goodEval.AllInStock ||
+		goodEval.TotalCents != 109800 || goodEval.EstimatedWatts != 255 ||
+		goodEval.RecommendedPSUWatts != 550 || goodEval.SelectedPSUWatts != 650 {
+		t.Fatalf("unexpected valid build eval: %s (%v)", goodEvalRes.body, err)
+	}
+	firstBatch := check("POST", "/v1/cart/batch", other, goodBuild, 200)
+	var otherCart summary
+	if err := json.Unmarshal(firstBatch.body, &otherCart); err != nil || otherCart.TotalCents != 109800 || len(otherCart.Items) != 7 {
+		t.Fatalf("batch cart add: %s (%v)", firstBatch.body, err)
+	}
+	// Repeating the identical build add must be idempotent (same revision & quantities).
+	if secondBatch := check("POST", "/v1/cart/batch", other, goodBuild, 200); !bytes.Equal(firstBatch.body, secondBatch.body) {
+		t.Fatalf("batch cart not idempotent: %s vs %s", firstBatch.body, secondBatch.body)
+	}
 }
 
 func credential(t *testing.T, subject string) string {

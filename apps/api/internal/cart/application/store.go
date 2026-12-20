@@ -24,5 +24,6 @@ type State struct {
 type Store interface {
 	Get(context.Context, string) (State, error)
 	Set(context.Context, string, string, int) (State, error)
+	Merge(context.Context, string, map[string]int) (State, error)
 	Clear(context.Context, string, string) error
 }

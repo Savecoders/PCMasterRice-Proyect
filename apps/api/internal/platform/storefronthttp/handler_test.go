@@ -18,26 +18,50 @@ import (
 )
 
 type fakeCatalog struct {
-	err   error
-	calls int
+	err      error
+	calls    int
+	products map[string]catalog.Product
 }
 
-func (c *fakeCatalog) List(context.Context, catalog.Filter) (catalog.Listing, error) {
+func (c *fakeCatalog) List(_ context.Context, f catalog.Filter) (catalog.Listing, error) {
 	c.calls++
-	return catalog.Listing{Page: 1}, c.err
+	if len(c.products) == 0 {
+		return catalog.Listing{Page: 1}, c.err
+	}
+	items := make([]catalog.Product, 0, len(c.products))
+	for _, p := range c.products {
+		if f.AvailableOnly && p.AvailableQty <= 0 {
+			continue
+		}
+		items = append(items, p)
+	}
+	return catalog.Listing{Items: items, Page: 1}, c.err
 }
-func (c *fakeCatalog) Get(context.Context, string) (catalog.Product, error) {
+func (c *fakeCatalog) Get(_ context.Context, sku string) (catalog.Product, error) {
 	c.calls++
+	if p, ok := c.products[sku]; ok {
+		return p, c.err
+	}
 	return catalog.Product{SKU: "SKU", Name: "Product", PriceCents: 125, AvailableQty: 2}, c.err
 }
-func (c *fakeCatalog) Find(context.Context, []string) (map[string]catalog.Product, error) {
+func (c *fakeCatalog) Find(_ context.Context, skus []string) (map[string]catalog.Product, error) {
 	c.calls++
+	if len(c.products) > 0 {
+		out := make(map[string]catalog.Product, len(skus))
+		for _, sku := range skus {
+			if p, ok := c.products[sku]; ok {
+				out[sku] = p
+			}
+		}
+		return out, c.err
+	}
 	return map[string]catalog.Product{"SKU": {SKU: "SKU", Name: "Product", PriceCents: 125}}, c.err
 }
 
 type fakeCart struct {
 	calls    int
 	quantity int
+	merged   map[string]int
 	state    cart.State
 	err      error
 }
@@ -46,6 +70,22 @@ func (c *fakeCart) Get(context.Context, string) (cart.State, error) { c.calls++;
 func (c *fakeCart) Set(_ context.Context, _, _ string, q int) (cart.State, error) {
 	c.calls++
 	c.quantity = q
+	return c.state, c.err
+}
+func (c *fakeCart) Merge(_ context.Context, _ string, items map[string]int) (cart.State, error) {
+	c.calls++
+	c.merged = items
+	if c.state.Items == nil {
+		c.state.Items = map[string]int{}
+	}
+	for sku, qty := range items {
+		if c.state.Items[sku] < qty {
+			c.state.Items[sku] = qty
+		}
+	}
+	if c.state.Revision == "" {
+		c.state.Revision = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	}
 	return c.state, c.err
 }
 func (c *fakeCart) Clear(context.Context, string, string) error { panic("HTTP must not clear cart") }
@@ -122,6 +162,14 @@ func TestRejectsHaveNoEffects(t *testing.T) {
 		{"compare too many skus", "GET", "/v1/catalog/compare?skus=A,B,C,D,E", "", "", "invalid_request", 400},
 		{"compare duplicate sku", "GET", "/v1/catalog/compare?skus=SKU,SKU", "", "", "invalid_request", 400},
 		{"compare invalid sku", "GET", "/v1/catalog/compare?skus=SKU,bad", "", "", "invalid_request", 400},
+		{"builder query rejected", "POST", "/v1/builder/evaluate?x=1", `{"slots":{}}`, "", "invalid_request", 400},
+		{"builder unknown slot", "POST", "/v1/builder/evaluate", `{"slots":{"toaster":"SKU"}}`, "", "invalid_request", 400},
+		{"builder duplicate nested slot", "POST", "/v1/builder/evaluate", `{"slots":{"cpu":"SKU","cpu":"SKU"}}`, "", "invalid_request", 400},
+		{"builder bad sku", "POST", "/v1/builder/evaluate", `{"slots":{"cpu":"lower"}}`, "", "invalid_request", 400},
+		{"builder null slot value", "POST", "/v1/builder/evaluate", `{"slots":{"cpu":null}}`, "", "invalid_request", 400},
+		{"cart batch no auth", "POST", "/v1/cart/batch", `{"slots":{"cpu":"SKU"}}`, "", "unauthorized", 401},
+		{"cart batch empty slots", "POST", "/v1/cart/batch", `{"slots":{}}`, "Bearer token", "invalid_request", 400},
+		{"cart batch query rejected", "POST", "/v1/cart/batch?x=1", `{"slots":{"cpu":"SKU"}}`, "Bearer token", "invalid_request", 400},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cat := &fakeCatalog{}
@@ -252,4 +300,60 @@ func TestUnexpectedErrorsLogStructuredContextWithoutPII(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBuilderEvaluateAndBatchCart(t *testing.T) {
+	products := map[string]catalog.Product{
+		"CPU-7600": {
+			SKU: "CPU-7600", Name: "AMD Ryzen 5 7600", Brand: "AMD", Category: "Procesadores",
+			PriceCents: 21900, AvailableQty: 12, Specs: map[string]string{"socket": "AM5", "tdp": "65 W"},
+		},
+		"MB-B650M": {
+			SKU: "MB-B650M", Name: "MSI PRO B650M-A WiFi", Brand: "MSI", Category: "Placas madre",
+			PriceCents: 16900, AvailableQty: 8, Specs: map[string]string{"socket": "AM5", "memoria": "DDR5"},
+		},
+		"MB-B760M": {
+			SKU: "MB-B760M", Name: "ASUS Prime B760M-A D4", Brand: "ASUS", Category: "Placas madre",
+			PriceCents: 13900, AvailableQty: 6, Specs: map[string]string{"socket": "LGA1700", "memoria": "DDR4"},
+		},
+		"GPU-4070": {
+			SKU: "GPU-4070", Name: "Gigabyte GeForce RTX 4070", Brand: "Gigabyte", Category: "Tarjetas gráficas",
+			PriceCents: 54900, AvailableQty: 0, Specs: map[string]string{"consumo": "200 W", "psu_recomendada": "650 W"},
+		},
+	}
+
+	t.Run("evaluate compatible partial build", func(t *testing.T) {
+		cat := &fakeCatalog{products: products}
+		w := request(New(cat, &fakeCart{}, &fakeCheckout{}, verifier), "POST", "/v1/builder/evaluate", `{"slots":{"cpu":"CPU-7600","motherboard":"MB-B650M"}}`, "")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"compatible":true`) || !strings.Contains(w.Body.String(), `"totalCents":38800`) {
+			t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+		}
+	})
+
+	t.Run("batch cart blocks incompatible build before touching cart", func(t *testing.T) {
+		cat := &fakeCatalog{products: products}
+		ca := &fakeCart{}
+		w := request(New(cat, ca, &fakeCheckout{}, verifier), "POST", "/v1/cart/batch", `{"slots":{"cpu":"CPU-7600","motherboard":"MB-B760M"}}`, "Bearer token")
+		if w.Code != 409 || w.Body.String() != `{"error":"incompatible_build"}`+"\n" || ca.calls != 0 || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("status=%d body=%s cartCalls=%d", w.Code, w.Body.String(), ca.calls)
+		}
+	})
+
+	t.Run("batch cart blocks out-of-stock build before touching cart", func(t *testing.T) {
+		cat := &fakeCatalog{products: products}
+		ca := &fakeCart{}
+		w := request(New(cat, ca, &fakeCheckout{}, verifier), "POST", "/v1/cart/batch", `{"slots":{"cpu":"CPU-7600","gpu":"GPU-4070"}}`, "Bearer token")
+		if w.Code != 409 || w.Body.String() != `{"error":"stale_cart"}`+"\n" || ca.calls != 0 {
+			t.Fatalf("status=%d body=%s cartCalls=%d", w.Code, w.Body.String(), ca.calls)
+		}
+	})
+
+	t.Run("batch cart merges valid build and returns priced cart", func(t *testing.T) {
+		cat := &fakeCatalog{products: products}
+		ca := &fakeCart{}
+		w := request(New(cat, ca, &fakeCheckout{}, verifier), "POST", "/v1/cart/batch", `{"slots":{"cpu":"CPU-7600","motherboard":"MB-B650M"}}`, "Bearer token")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"totalCents":38800`) || ca.calls != 1 || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("status=%d body=%s cartCalls=%d", w.Code, w.Body.String(), ca.calls)
+		}
+	})
 }

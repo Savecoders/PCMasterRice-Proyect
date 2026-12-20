@@ -171,3 +171,66 @@ func TestBoundsRemovalAndRetries(t *testing.T) {
 		t.Fatal("retry exhaustion changed cart or retry bound")
 	}
 }
+
+func TestMergeAtomicIdempotentAndBounded(t *testing.T) {
+	ctx := context.Background()
+	s, h := fixture(t)
+
+	if _, err := s.Set(ctx, "builder", "AUD-CLOUD3", 2); err != nil {
+		t.Fatal(err)
+	}
+	writesAfterSet := h.writes
+
+	merged, err := s.Merge(ctx, "builder", map[string]int{
+		"CPU-7600":   1,
+		"MB-B650M":   1,
+		"AUD-CLOUD3": 1, // existing qty 2 must not be lowered
+	})
+	if err != nil {
+		t.Fatalf("merge: %v", err)
+	}
+	if h.writes != writesAfterSet+1 {
+		t.Fatalf("expected single atomic write, got %d", h.writes-writesAfterSet)
+	}
+	if merged.Items["CPU-7600"] != 1 || merged.Items["MB-B650M"] != 1 || merged.Items["AUD-CLOUD3"] != 2 {
+		t.Fatalf("unexpected merged items: %+v", merged.Items)
+	}
+
+	// Identical retry must be a zero-write idempotent no-op.
+	writesBeforeRetry := h.writes
+	again, err := s.Merge(ctx, "builder", map[string]int{"CPU-7600": 1, "MB-B650M": 1})
+	if err != nil || !reflect.DeepEqual(again, merged) || h.writes != writesBeforeRetry {
+		t.Fatalf("idempotent retry mutated cart: %+v writes=%d", again, h.writes-writesBeforeRetry)
+	}
+
+	// WATCH conflict retries cleanly.
+	h.conflicts = 2
+	if _, err := s.Merge(ctx, "builder", map[string]int{"RAM-32G": 1}); err != nil {
+		t.Fatalf("merge retry after conflict: %v", err)
+	}
+
+	// Invalid inputs and MaxItems overflow must fail atomically with zero writes.
+	beforeOverflow, _ := s.Get(ctx, "builder")
+	writesBeforeOverflow := h.writes
+	for _, bad := range []map[string]int{
+		{},
+		{"": 1},
+		{"X": 0},
+		{"X": cart.MaxQuantity + 1},
+	} {
+		if _, err := s.Merge(ctx, "builder", bad); !errors.Is(err, cart.ErrLimit) {
+			t.Fatalf("expected ErrLimit for %+v, got %v", bad, err)
+		}
+	}
+	overflow := map[string]int{}
+	for i := range cart.MaxItems {
+		overflow[fmt.Sprintf("SKU-%02d", i)] = 1
+	}
+	if _, err := s.Merge(ctx, "builder", overflow); !errors.Is(err, cart.ErrLimit) {
+		t.Fatalf("expected ErrLimit on MaxItems overflow, got %v", err)
+	}
+	afterOverflow, _ := s.Get(ctx, "builder")
+	if !reflect.DeepEqual(beforeOverflow, afterOverflow) || h.writes != writesBeforeOverflow {
+		t.Fatal("failed merge mutated cart state")
+	}
+}

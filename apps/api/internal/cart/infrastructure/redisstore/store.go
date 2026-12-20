@@ -99,6 +99,39 @@ func (s *Store) Set(ctx context.Context, owner, sku string, qty int) (cart.State
 	})
 }
 
+// Merge atomically ensures every SKU in items is present in the cart with at
+// least the requested quantity, without disturbing unrelated items or lowering
+// higher existing quantities.
+func (s *Store) Merge(ctx context.Context, owner string, items map[string]int) (cart.State, error) {
+	if len(items) == 0 || len(items) > cart.MaxItems {
+		return cart.State{}, cart.ErrLimit
+	}
+	for sku, qty := range items {
+		if sku == "" || qty < 1 || qty > cart.MaxQuantity {
+			return cart.State{}, cart.ErrLimit
+		}
+	}
+	return s.mutate(ctx, owner, func(state *cart.State) (bool, error) {
+		added := 0
+		for sku := range items {
+			if state.Items[sku] == 0 {
+				added++
+			}
+		}
+		if len(state.Items)+added > cart.MaxItems {
+			return false, cart.ErrLimit
+		}
+		changed := false
+		for sku, qty := range items {
+			if state.Items[sku] < qty {
+				state.Items[sku] = qty
+				changed = true
+			}
+		}
+		return changed, nil
+	})
+}
+
 // Clear atomically removes only the revision used by checkout. A mismatched
 // revision is never cleared, even when another shopper write races with EXEC.
 func (s *Store) Clear(ctx context.Context, owner, revision string) error {

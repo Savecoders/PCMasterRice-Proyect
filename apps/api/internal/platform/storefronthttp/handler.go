@@ -19,6 +19,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	builderapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/builder/application"
+	builderdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/builder/domain"
 	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
@@ -32,6 +34,7 @@ type Catalog interface {
 type Cart interface {
 	Get(context.Context, string) (cart.State, error)
 	Set(context.Context, string, string, int) (cart.State, error)
+	Merge(context.Context, string, map[string]int) (cart.State, error)
 }
 type Checkout interface {
 	Create(context.Context, string, string, int64) (orders.Order, bool, error)
@@ -53,6 +56,7 @@ func WithLogger(logger *slog.Logger) Option {
 
 type handler struct {
 	catalog  Catalog
+	builder  *builderapp.Service
 	cart     Cart
 	checkout Checkout
 	verify   func(context.Context, string) (string, error)
@@ -68,6 +72,7 @@ func New(
 ) http.Handler {
 	h := &handler{
 		catalog:  catalog,
+		builder:  builderapp.NewService(catalog),
 		cart:     cart,
 		checkout: checkout,
 		verify:   verify,
@@ -103,11 +108,11 @@ func (h *handler) fail(w http.ResponseWriter, r *http.Request, status int, code 
 
 func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, orders.ErrInvalidRequest):
+	case errors.Is(err, orders.ErrInvalidRequest), errors.Is(err, builderdomain.ErrInvalidSlot):
 		h.fail(w, r, http.StatusBadRequest, "invalid_request")
 	case errors.Is(err, catalog.ErrNotFound), errors.Is(err, orders.ErrNotFound):
 		h.fail(w, r, http.StatusNotFound, "not_found")
-	case errors.Is(err, orders.ErrStaleCart), errors.Is(err, cart.ErrConflict), errors.Is(err, cart.ErrLimit):
+	case errors.Is(err, orders.ErrStaleCart), errors.Is(err, cart.ErrConflict), errors.Is(err, cart.ErrLimit), errors.Is(err, builderdomain.ErrOverflow):
 		h.fail(w, r, http.StatusConflict, "stale_cart")
 	default:
 		h.logger.ErrorContext(r.Context(), "storefront request failed",
@@ -128,8 +133,12 @@ func routePattern(path string) string {
 		return "/v1/catalog/compare"
 	case strings.HasPrefix(path, "/v1/catalog/"):
 		return "/v1/catalog/{sku}"
+	case path == "/v1/builder/evaluate":
+		return "/v1/builder/evaluate"
 	case path == "/v1/cart":
 		return "/v1/cart"
+	case path == "/v1/cart/batch":
+		return "/v1/cart/batch"
 	case strings.HasPrefix(path, "/v1/cart/"):
 		return "/v1/cart/{sku}"
 	case path == "/v1/orders":
@@ -311,6 +320,56 @@ func parseCompareSKUs(raw string) ([]string, bool) {
 	return skus, true
 }
 
+func decodeSlotsBody(w http.ResponseWriter, r *http.Request, requireNonEmpty bool) (map[string]string, bool) {
+	var raw struct {
+		Slots json.RawMessage `json:"slots"`
+	}
+	if !decode(w, r, &raw, "slots") {
+		return nil, false
+	}
+	dec := json.NewDecoder(strings.NewReader(string(raw.Slots)))
+	tok, err := dec.Token()
+	if err != nil || tok != json.Delim('{') {
+		return nil, false
+	}
+	slots := make(map[string]string)
+	for dec.More() {
+		keyTok, err := dec.Token()
+		if err != nil {
+			return nil, false
+		}
+		key, ok := keyTok.(string)
+		if !ok || !builderdomain.ValidSlot(builderdomain.Slot(key)) {
+			return nil, false
+		}
+		if _, dup := slots[key]; dup {
+			return nil, false
+		}
+		valTok, err := dec.Token()
+		if err != nil {
+			return nil, false
+		}
+		sku, ok := valTok.(string)
+		if !ok || !orders.ValidSKU(sku) {
+			return nil, false
+		}
+		slots[key] = sku
+		if len(slots) > builderdomain.MaxSlots {
+			return nil, false
+		}
+	}
+	if tok, err = dec.Token(); err != nil || tok != json.Delim('}') {
+		return nil, false
+	}
+	if dec.Decode(new(any)) != io.EOF {
+		return nil, false
+	}
+	if requireNonEmpty && len(slots) == 0 {
+		return nil, false
+	}
+	return slots, true
+}
+
 func normalizeProduct(p catalog.Product) catalog.Product {
 	if p.Alternatives == nil {
 		p.Alternatives = []string{}
@@ -389,6 +448,24 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}{Items: items})
 		return
 	}
+	if path == "/v1/builder/evaluate" && r.Method == http.MethodPost {
+		if r.URL.RawQuery != "" {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		slots, ok := decodeSlotsBody(w, r, false)
+		if !ok {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		eval, err := h.builder.Evaluate(ctx, slots)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		h.send(w, r, 200, eval)
+		return
+	}
 	if strings.HasPrefix(path, "/v1/catalog/") && r.Method == http.MethodGet {
 		sku := strings.TrimPrefix(path, "/v1/catalog/")
 		if !orders.ValidSKU(sku) || r.URL.RawQuery != "" {
@@ -409,6 +486,37 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/v1/cart" && r.Method == http.MethodGet {
 		state, err := h.cart.Get(ctx, owner)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		h.cartResponse(w, r, state)
+		return
+	}
+	if path == "/v1/cart/batch" && r.Method == http.MethodPost {
+		slots, ok := decodeSlotsBody(w, r, true)
+		if !ok {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		eval, err := h.builder.Evaluate(ctx, slots)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		if !eval.Compatible {
+			h.fail(w, r, http.StatusConflict, "incompatible_build")
+			return
+		}
+		if !eval.AllInStock {
+			h.fail(w, r, http.StatusConflict, "stale_cart")
+			return
+		}
+		additions := make(map[string]int, len(slots))
+		for _, sku := range slots {
+			additions[sku] = 1
+		}
+		state, err := h.cart.Merge(ctx, owner, additions)
 		if err != nil {
 			h.failure(w, r, err)
 			return
