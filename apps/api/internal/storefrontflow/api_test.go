@@ -229,6 +229,48 @@ func TestStorefrontAPI(t *testing.T) {
 	if secondBatch := check("POST", "/v1/cart/batch", other, goodBuild, 200); !bytes.Equal(firstBatch.body, secondBatch.body) {
 		t.Fatalf("batch cart not idempotent: %s vs %s", firstBatch.body, secondBatch.body)
 	}
+
+	// FIFO restock waitlist: reject in-stock SKU, enforce idempotency and multi-account FIFO order.
+	check("GET", "/v1/waitlist", "", nil, 401)
+	check("PUT", "/v1/waitlist/GPU-4060", buyer, nil, 409)
+	check("PUT", "/v1/waitlist/SKU-NOPE", buyer, nil, 404)
+	type waitlistSub struct {
+		SKU         string `json:"sku"`
+		Status      string `json:"status"`
+		Position    int    `json:"position"`
+		QueueLength int    `json:"queueLength"`
+		CreatedAt   string `json:"createdAt"`
+	}
+	sub1Res := check("PUT", "/v1/waitlist/GPU-4070", buyer, nil, 201)
+	var sub1 waitlistSub
+	if err := json.Unmarshal(sub1Res.body, &sub1); err != nil || sub1.SKU != "GPU-4070" || sub1.Status != "WAITING" || sub1.Position != 1 || sub1.QueueLength != 1 {
+		t.Fatalf("waitlist subscribe buyer: %s (%v)", sub1Res.body, err)
+	}
+	replayRes := check("PUT", "/v1/waitlist/GPU-4070", buyer, nil, 200)
+	var replay waitlistSub
+	if err := json.Unmarshal(replayRes.body, &replay); err != nil || replay.Position != 1 || replay.CreatedAt != sub1.CreatedAt {
+		t.Fatalf("waitlist idempotent replay drifted: %s vs %s", replayRes.body, sub1Res.body)
+	}
+	sub2Res := check("PUT", "/v1/waitlist/GPU-4070", other, nil, 201)
+	var sub2 waitlistSub
+	if err := json.Unmarshal(sub2Res.body, &sub2); err != nil || sub2.Position != 2 || sub2.QueueLength != 2 {
+		t.Fatalf("waitlist FIFO second buyer: %s (%v)", sub2Res.body, err)
+	}
+	listRes := check("GET", "/v1/waitlist", buyer, nil, 200)
+	var listBody struct {
+		Items []waitlistSub `json:"items"`
+	}
+	if err := json.Unmarshal(listRes.body, &listBody); err != nil || len(listBody.Items) != 1 || listBody.Items[0].Position != 1 || listBody.Items[0].QueueLength != 2 {
+		t.Fatalf("waitlist list buyer: %s (%v)", listRes.body, err)
+	}
+	check("DELETE", "/v1/waitlist/GPU-4070", buyer, nil, 200)
+	check("DELETE", "/v1/waitlist/GPU-4070", buyer, nil, 404)
+	promotedRes := check("GET", "/v1/waitlist/GPU-4070", other, nil, 200)
+	var promoted waitlistSub
+	if err := json.Unmarshal(promotedRes.body, &promoted); err != nil || promoted.Position != 1 || promoted.QueueLength != 1 {
+		t.Fatalf("waitlist FIFO promotion: %s (%v)", promotedRes.body, err)
+	}
+	check("DELETE", "/v1/waitlist/GPU-4070", other, nil, 200)
 }
 
 func credential(t *testing.T, subject string) string {

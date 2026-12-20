@@ -15,6 +15,8 @@ import (
 	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
+	waitlistdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/domain"
 )
 
 type fakeCatalog struct {
@@ -170,6 +172,12 @@ func TestRejectsHaveNoEffects(t *testing.T) {
 		{"cart batch no auth", "POST", "/v1/cart/batch", `{"slots":{"cpu":"SKU"}}`, "", "unauthorized", 401},
 		{"cart batch empty slots", "POST", "/v1/cart/batch", `{"slots":{}}`, "Bearer token", "invalid_request", 400},
 		{"cart batch query rejected", "POST", "/v1/cart/batch?x=1", `{"slots":{"cpu":"SKU"}}`, "Bearer token", "invalid_request", 400},
+		{"waitlist list no auth", "GET", "/v1/waitlist", "", "", "unauthorized", 401},
+		{"waitlist put no auth", "PUT", "/v1/waitlist/GPU-4070", "", "", "unauthorized", 401},
+		{"waitlist bad sku", "PUT", "/v1/waitlist/lower", "", "Bearer token", "invalid_request", 400},
+		{"waitlist put rejects body", "PUT", "/v1/waitlist/GPU-4070", `{"x":1}`, "Bearer token", "invalid_request", 400},
+		{"waitlist delete rejects body", "DELETE", "/v1/waitlist/GPU-4070", `{"x":1}`, "Bearer token", "invalid_request", 400},
+		{"waitlist query rejected", "GET", "/v1/waitlist?x=1", "", "Bearer token", "invalid_request", 400},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cat := &fakeCatalog{}
@@ -179,7 +187,7 @@ func TestRejectsHaveNoEffects(t *testing.T) {
 			if w.Code != tc.status || w.Body.String() != `{"error":"`+tc.code+`"}`+"\n" || cat.calls+ca.calls+co.calls != 0 {
 				t.Fatalf("status=%d body=%s calls=%d", w.Code, w.Body.String(), cat.calls+ca.calls+co.calls)
 			}
-			if strings.Contains(tc.path, "/cart") || strings.Contains(tc.path, "/orders") {
+			if strings.Contains(tc.path, "/cart") || strings.Contains(tc.path, "/orders") || strings.Contains(tc.path, "/waitlist") {
 				if w.Header().Get("Cache-Control") != "no-store" {
 					t.Fatal("private response cached")
 				}
@@ -354,6 +362,101 @@ func TestBuilderEvaluateAndBatchCart(t *testing.T) {
 		w := request(New(cat, ca, &fakeCheckout{}, verifier), "POST", "/v1/cart/batch", `{"slots":{"cpu":"CPU-7600","motherboard":"MB-B650M"}}`, "Bearer token")
 		if w.Code != 200 || !strings.Contains(w.Body.String(), `"totalCents":38800`) || ca.calls != 1 || w.Header().Get("Cache-Control") != "no-store" {
 			t.Fatalf("status=%d body=%s cartCalls=%d", w.Code, w.Body.String(), ca.calls)
+		}
+	})
+}
+
+type fakeWaitlist struct {
+	calls   int
+	owner   string
+	sub     waitlistapp.Subscription
+	created bool
+	items   []waitlistapp.Subscription
+	err     error
+}
+
+func (f *fakeWaitlist) Subscribe(_ context.Context, owner, _ string) (waitlistapp.Subscription, bool, error) {
+	f.calls++
+	f.owner = owner
+	return f.sub, f.created, f.err
+}
+func (f *fakeWaitlist) Cancel(_ context.Context, owner, _ string) error {
+	f.calls++
+	f.owner = owner
+	return f.err
+}
+func (f *fakeWaitlist) Get(_ context.Context, owner, _ string) (waitlistapp.Subscription, error) {
+	f.calls++
+	f.owner = owner
+	return f.sub, f.err
+}
+func (f *fakeWaitlist) List(_ context.Context, owner string) ([]waitlistapp.Subscription, error) {
+	f.calls++
+	f.owner = owner
+	return f.items, f.err
+}
+
+func TestWaitlistRoutesAndErrors(t *testing.T) {
+	sample := waitlistapp.Subscription{
+		SKU: "GPU-4070", ProductName: "Gigabyte GeForce RTX 4070", Brand: "Gigabyte",
+		Category: "Tarjetas gráficas", PriceCents: 54900, AvailableQty: 0,
+		Status: "WAITING", Position: 1, QueueLength: 2, CreatedAt: "2026-12-20T15:00:00Z",
+	}
+
+	t.Run("subscribe created and replay", func(t *testing.T) {
+		wl := &fakeWaitlist{sub: sample, created: true}
+		h := New(&fakeCatalog{}, &fakeCart{}, &fakeCheckout{}, verifier, WithWaitlist(wl))
+		w := request(h, "PUT", "/v1/waitlist/GPU-4070", "", "Bearer token")
+		if w.Code != 201 || w.Header().Get("Cache-Control") != "no-store" || !strings.Contains(w.Body.String(), `"position":1`) {
+			t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+		}
+		wl.created = false
+		w = request(h, "PUT", "/v1/waitlist/GPU-4070", "", "Bearer token")
+		if w.Code != 200 || wl.owner != "shopper" {
+			t.Fatalf("replay status=%d owner=%s", w.Code, wl.owner)
+		}
+	})
+
+	t.Run("maps domain conflicts and not found", func(t *testing.T) {
+		for _, tc := range []struct {
+			name   string
+			err    error
+			status int
+			code   string
+		}{
+			{"in stock", waitlistdomain.ErrAlreadyInStock, 409, "already_in_stock"},
+			{"limit", waitlistdomain.ErrLimit, 409, "waitlist_limit"},
+			{"not found", waitlistdomain.ErrNotFound, 404, "not_found"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				wl := &fakeWaitlist{err: tc.err}
+				h := New(&fakeCatalog{}, &fakeCart{}, &fakeCheckout{}, verifier, WithWaitlist(wl))
+				w := request(h, "PUT", "/v1/waitlist/GPU-4070", "", "Bearer token")
+				if w.Code != tc.status || w.Body.String() != `{"error":"`+tc.code+`"}`+"\n" {
+					t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+				}
+			})
+		}
+	})
+
+	t.Run("list, get, and delete", func(t *testing.T) {
+		wl := &fakeWaitlist{sub: sample, items: []waitlistapp.Subscription{sample}}
+		h := New(&fakeCatalog{}, &fakeCart{}, &fakeCheckout{}, verifier, WithWaitlist(wl))
+		if w := request(h, "GET", "/v1/waitlist", "", "Bearer token"); w.Code != 200 || !strings.Contains(w.Body.String(), `"items":[{`) {
+			t.Fatalf("list: %d %s", w.Code, w.Body.String())
+		}
+		if w := request(h, "GET", "/v1/waitlist/GPU-4070", "", "Bearer token"); w.Code != 200 || !strings.Contains(w.Body.String(), `"queueLength":2`) {
+			t.Fatalf("get: %d %s", w.Code, w.Body.String())
+		}
+		if w := request(h, "DELETE", "/v1/waitlist/GPU-4070", "", "Bearer token"); w.Code != 200 || w.Body.String() != `{"removed":true}`+"\n" {
+			t.Fatalf("delete: %d %s", w.Code, w.Body.String())
+		}
+	})
+
+	t.Run("unwired waitlist fails closed with 503", func(t *testing.T) {
+		h := New(&fakeCatalog{}, &fakeCart{}, &fakeCheckout{}, verifier)
+		if w := request(h, "GET", "/v1/waitlist", "", "Bearer token"); w.Code != 503 {
+			t.Fatalf("expected 503, got %d", w.Code)
 		}
 	})
 }

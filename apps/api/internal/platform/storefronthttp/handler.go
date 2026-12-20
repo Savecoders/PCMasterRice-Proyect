@@ -24,6 +24,8 @@ import (
 	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
+	waitlistdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/domain"
 )
 
 type Catalog interface {
@@ -41,6 +43,12 @@ type Checkout interface {
 	Get(context.Context, string, string) (orders.Order, error)
 	List(context.Context, string) ([]orders.Order, error)
 }
+type Waitlist interface {
+	Subscribe(context.Context, string, string) (waitlistapp.Subscription, bool, error)
+	Cancel(context.Context, string, string) error
+	Get(context.Context, string, string) (waitlistapp.Subscription, error)
+	List(context.Context, string) ([]waitlistapp.Subscription, error)
+}
 
 // Option configures optional storefront HTTP handler settings.
 type Option func(*handler)
@@ -54,11 +62,19 @@ func WithLogger(logger *slog.Logger) Option {
 	}
 }
 
+// WithWaitlist attaches the FIFO restock waitlist service to private waitlist routes.
+func WithWaitlist(waitlist Waitlist) Option {
+	return func(h *handler) {
+		h.waitlist = waitlist
+	}
+}
+
 type handler struct {
 	catalog  Catalog
 	builder  *builderapp.Service
 	cart     Cart
 	checkout Checkout
+	waitlist Waitlist
 	verify   func(context.Context, string) (string, error)
 	logger   *slog.Logger
 }
@@ -108,10 +124,14 @@ func (h *handler) fail(w http.ResponseWriter, r *http.Request, status int, code 
 
 func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, orders.ErrInvalidRequest), errors.Is(err, builderdomain.ErrInvalidSlot):
+	case errors.Is(err, orders.ErrInvalidRequest), errors.Is(err, builderdomain.ErrInvalidSlot), errors.Is(err, waitlistdomain.ErrInvalidRequest):
 		h.fail(w, r, http.StatusBadRequest, "invalid_request")
-	case errors.Is(err, catalog.ErrNotFound), errors.Is(err, orders.ErrNotFound):
+	case errors.Is(err, catalog.ErrNotFound), errors.Is(err, orders.ErrNotFound), errors.Is(err, waitlistdomain.ErrNotFound):
 		h.fail(w, r, http.StatusNotFound, "not_found")
+	case errors.Is(err, waitlistdomain.ErrAlreadyInStock):
+		h.fail(w, r, http.StatusConflict, "already_in_stock")
+	case errors.Is(err, waitlistdomain.ErrLimit):
+		h.fail(w, r, http.StatusConflict, "waitlist_limit")
 	case errors.Is(err, orders.ErrStaleCart), errors.Is(err, cart.ErrConflict), errors.Is(err, cart.ErrLimit), errors.Is(err, builderdomain.ErrOverflow):
 		h.fail(w, r, http.StatusConflict, "stale_cart")
 	default:
@@ -145,6 +165,10 @@ func routePattern(path string) string {
 		return "/v1/orders"
 	case strings.HasPrefix(path, "/v1/orders/"):
 		return "/v1/orders/{id}"
+	case path == "/v1/waitlist":
+		return "/v1/waitlist"
+	case strings.HasPrefix(path, "/v1/waitlist/"):
+		return "/v1/waitlist/{sku}"
 	default:
 		return "/v1/unknown"
 	}
@@ -370,6 +394,15 @@ func decodeSlotsBody(w http.ResponseWriter, r *http.Request, requireNonEmpty boo
 	return slots, true
 }
 
+func emptyBody(w http.ResponseWriter, r *http.Request) bool {
+	if r.Body == nil {
+		return true
+	}
+	var buf [1]byte
+	n, err := http.MaxBytesReader(w, r.Body, 1).Read(buf[:])
+	return n == 0 && errors.Is(err, io.EOF)
+}
+
 func normalizeProduct(p catalog.Product) catalog.Product {
 	if p.Alternatives == nil {
 		p.Alternatives = []string{}
@@ -384,7 +417,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	r = r.WithContext(ctx)
 	path := r.URL.Path
-	private := path == "/v1/cart" || strings.HasPrefix(path, "/v1/cart/") || path == "/v1/orders" || strings.HasPrefix(path, "/v1/orders/")
+	private := path == "/v1/cart" || strings.HasPrefix(path, "/v1/cart/") ||
+		path == "/v1/orders" || strings.HasPrefix(path, "/v1/orders/") ||
+		path == "/v1/waitlist" || strings.HasPrefix(path, "/v1/waitlist/")
 	owner := ""
 	if private {
 		w.Header().Set("Cache-Control", "no-store")
@@ -609,6 +644,81 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		h.send(w, r, 200, o)
 		return
+	}
+	if path == "/v1/waitlist" && r.Method == http.MethodGet {
+		if h.waitlist == nil {
+			h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+			return
+		}
+		items, err := h.waitlist.List(ctx, owner)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		if items == nil {
+			items = []waitlistapp.Subscription{}
+		}
+		h.send(w, r, 200, struct {
+			Items []waitlistapp.Subscription `json:"items"`
+		}{Items: items})
+		return
+	}
+	if sku, ok := strings.CutPrefix(path, "/v1/waitlist/"); ok {
+		if !orders.ValidSKU(sku) {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		switch r.Method {
+		case http.MethodGet:
+			if h.waitlist == nil {
+				h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			sub, err := h.waitlist.Get(ctx, owner, sku)
+			if err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			h.send(w, r, 200, sub)
+			return
+		case http.MethodPut:
+			if !emptyBody(w, r) {
+				h.fail(w, r, 400, "invalid_request")
+				return
+			}
+			if h.waitlist == nil {
+				h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			sub, created, err := h.waitlist.Subscribe(ctx, owner, sku)
+			if err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			status := http.StatusOK
+			if created {
+				status = http.StatusCreated
+			}
+			h.send(w, r, status, sub)
+			return
+		case http.MethodDelete:
+			if !emptyBody(w, r) {
+				h.fail(w, r, 400, "invalid_request")
+				return
+			}
+			if h.waitlist == nil {
+				h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			if err := h.waitlist.Cancel(ctx, owner, sku); err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			h.send(w, r, 200, struct {
+				Removed bool `json:"removed"`
+			}{Removed: true})
+			return
+		}
 	}
 	h.fail(w, r, 404, "not_found")
 }
