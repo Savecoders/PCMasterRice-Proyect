@@ -99,6 +99,7 @@ export function CompareTray() {
     pathname === "/compare" ||
     pathname === "/builder" ||
     pathname === "/waitlist" ||
+    pathname === "/wishlists" ||
     pathname === "/sign-in" ||
     pathname === "/register"
   ) {

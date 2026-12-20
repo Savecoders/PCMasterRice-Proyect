@@ -4,8 +4,15 @@ import { Card } from "@usalyt/ui/card";
 import { Separator } from "@usalyt/ui/separator";
 import { api, errorMessage } from "../../lib/api";
 import { requireSubject } from "../../lib/auth";
-import { cartSchema, money, type Cart } from "../../lib/contracts";
+import {
+  bundleListSchema,
+  cartSchema,
+  money,
+  type Bundle,
+  type Cart,
+} from "../../lib/contracts";
 import { ButtonLink } from "../shell/button-link";
+import { BundleShelf } from "../wishlists/components";
 import { CartForm, CheckoutForm } from "./forms";
 
 export function CartLines({
@@ -71,6 +78,16 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
         <AlertDescription>{errorMessage(error)}</AlertDescription>
       </Alert>
     );
+  }
+
+  let suggestedBundles: Bundle[] = [];
+  if (!checkout) {
+    try {
+      const res = await api("/v1/bundles", bundleListSchema);
+      suggestedBundles = res.items;
+    } catch {
+      suggestedBundles = [];
+    }
   }
 
   return (
@@ -142,6 +159,14 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
             </Card>
           </aside>
         </div>
+      )}
+
+      {!checkout && (
+        <BundleShelf
+          bundles={suggestedBundles}
+          heading="Completa tu setup con combos calculados en Go"
+          nextPath="/cart"
+        />
       )}
     </div>
   );

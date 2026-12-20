@@ -8,14 +8,19 @@ import { Separator } from "@usalyt/ui/separator";
 import { api, CommerceError, errorMessage } from "../../lib/api";
 import { currentSubject } from "../../lib/auth";
 import {
+  bundleListSchema,
   formatSpecLabel,
   money,
   productSchema,
   waitlistSubscriptionSchema,
+  wishlistListSchema,
+  type Bundle,
   type WaitlistSubscription,
+  type Wishlist,
 } from "../../lib/contracts";
 import { CartForm } from "../cart/forms";
 import { ProductWaitlistPanel } from "../waitlist/waitlist-panel";
+import { BundleShelf, SaveToWishlistPanel } from "../wishlists/components";
 import { Availability, formatRestockDate } from "./catalog";
 import { CompareToggleButton } from "./compare-client";
 import { productVisual } from "./media";
@@ -39,16 +44,34 @@ export async function ProductDetail({ sku }: { sku: string }) {
     );
   }
 
-  let waitlistSubject = null;
+  const subject = await currentSubject();
   let waitlistSubscription: WaitlistSubscription | null = null;
-  if (product.availableQty === 0) {
-    waitlistSubject = await currentSubject();
-    if (waitlistSubject) {
+  let userWishlists: Wishlist[] = [];
+  let relatedBundles: Bundle[] = [];
+
+  try {
+    const res = await api(
+      `/v1/bundles?sku=${encodeURIComponent(product.sku)}`,
+      bundleListSchema
+    );
+    relatedBundles = res.items;
+  } catch {
+    relatedBundles = [];
+  }
+
+  if (subject) {
+    try {
+      const wlRes = await api("/v1/wishlists", wishlistListSchema, { subject });
+      userWishlists = wlRes.items;
+    } catch {
+      userWishlists = [];
+    }
+    if (product.availableQty === 0) {
       try {
         waitlistSubscription = await api(
           `/v1/waitlist/${encodeURIComponent(product.sku)}`,
           waitlistSubscriptionSchema,
-          { subject: waitlistSubject }
+          { subject }
         );
       } catch {
         waitlistSubscription = null;
@@ -172,7 +195,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
                   sku={product.sku}
                   productName={product.name}
                   initialSubscription={waitlistSubscription}
-                  signedIn={Boolean(waitlistSubject)}
+                  signedIn={Boolean(subject)}
                 />
               </>
             )}
@@ -182,6 +205,12 @@ export async function ProductDetail({ sku }: { sku: string }) {
               pedido.
             </p>
           </div>
+
+          <SaveToWishlistPanel
+            sku={product.sku}
+            wishlists={userWishlists}
+            signedIn={Boolean(subject)}
+          />
 
           {product.alternatives.length > 0 && (
             <Card variant="subtle" className="rounded-[18px] p-5">
@@ -266,6 +295,12 @@ export async function ProductDetail({ sku }: { sku: string }) {
           </dl>
         )}
       </section>
+
+      <BundleShelf
+        bundles={relatedBundles}
+        heading="Ahorra llevándolo en combo"
+        nextPath={`/products/${encodeURIComponent(product.sku)}`}
+      />
     </div>
   );
 }

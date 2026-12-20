@@ -113,6 +113,48 @@ export const waitlistRemovalSchema = z.strictObject({
   removed: z.literal(true),
 });
 
+export const wishlistItemSchema = z.strictObject({
+  sku: builderSkuSchema,
+  name: z.string(),
+  brand: z.string(),
+  category: z.string(),
+  priceCents: cents,
+  availableQty: z.number().int().nonnegative(),
+  restockEta: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).nullable(),
+  addedAt: z.iso.datetime({ offset: true }),
+});
+
+export const wishlistSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  items: z.array(wishlistItemSchema).max(20),
+  totalCents: cents,
+  inStockCount: z.number().int().nonnegative(),
+  currency: z.literal('USD'),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+export const wishlistListSchema = z.strictObject({
+  items: z.array(wishlistSchema).max(10),
+});
+
+export const bundleSchema = z.strictObject({
+  code: z.string().regex(/^BUNDLE-[A-Z0-9-]{1,32}$/),
+  title: z.string().min(1),
+  subtitle: z.string(),
+  discountPct: z.number().int().min(0).max(50),
+  regularTotalCents: cents,
+  discountCents: cents,
+  bundleTotalCents: cents,
+  currency: z.literal('USD'),
+  allInStock: z.boolean(),
+  items: z.array(productSchema).min(1),
+});
+
+export const bundleListSchema = z.strictObject({
+  items: z.array(bundleSchema),
+});
+
 const lineSchema = z.strictObject({
   sku: z.string(),
   name: z.string(),
@@ -159,6 +201,9 @@ export type BuilderSlot = z.infer<typeof builderSlotSchema>;
 export type BuilderEvaluation = z.infer<typeof builderEvaluationSchema>;
 export type BuilderIssue = z.infer<typeof builderIssueSchema>;
 export type WaitlistSubscription = z.infer<typeof waitlistSubscriptionSchema>;
+export type Wishlist = z.infer<typeof wishlistSchema>;
+export type WishlistItem = z.infer<typeof wishlistItemSchema>;
+export type Bundle = z.infer<typeof bundleSchema>;
 
 export const builderSlotsMeta: ReadonlyArray<{
   slot: BuilderSlot;

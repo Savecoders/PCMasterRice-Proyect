@@ -125,6 +125,15 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
+                  href="/wishlists"
+                  prefetch={false}
+                  className="text-muted-foreground no-underline transition-colors hover:text-foreground"
+                >
+                  Mis listas guardadas
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/sign-in"
                   prefetch={false}
                   className="text-muted-foreground no-underline transition-colors hover:text-foreground"

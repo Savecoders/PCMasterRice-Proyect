@@ -116,6 +116,15 @@ export async function Orders({ id }: { id?: string }) {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <ButtonLink
+            href="/wishlists"
+            prefetch={false}
+            variant="outline"
+            size="sm"
+            className="rounded-full font-mono text-xs uppercase"
+          >
+            Mis listas
+          </ButtonLink>
+          <ButtonLink
             href="/waitlist"
             prefetch={false}
             variant="outline"
