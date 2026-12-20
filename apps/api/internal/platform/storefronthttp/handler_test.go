@@ -15,6 +15,8 @@ import (
 	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	reviewsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/application"
+	reviewsdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/domain"
 	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
 	waitlistdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/domain"
 	wishlistsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/application"
@@ -186,6 +188,11 @@ func TestRejectsHaveNoEffects(t *testing.T) {
 		{"wishlists no auth", "GET", "/v1/wishlists", "", "", "unauthorized", 401},
 		{"wishlists blank name", "POST", "/v1/wishlists", `{"name":"   "}`, "Bearer token", "invalid_request", 400},
 		{"wishlists item bad sku", "PUT", "/v1/wishlists/11111111-1111-4111-8111-111111111111/items/bad", "", "Bearer token", "invalid_request", 400},
+		{"shipping unknown zone", "GET", "/v1/shipping/estimate?zone=invalid", "", "", "invalid_request", 400},
+		{"shipping bad subtotal", "GET", "/v1/shipping/estimate?subtotalCents=-5", "", "", "invalid_request", 400},
+		{"review no auth", "POST", "/v1/catalog/RAM-32G/reviews", `{"rating":5,"title":"ok","body":"ok"}`, "", "unauthorized", 401},
+		{"review bad rating", "POST", "/v1/catalog/RAM-32G/reviews", `{"rating":9,"title":"ok","body":"ok"}`, "Bearer token", "invalid_request", 400},
+		{"question too short", "POST", "/v1/catalog/RAM-32G/questions", `{"question":"ok"}`, "Bearer token", "invalid_request", 400},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cat := &fakeCatalog{}
@@ -552,6 +559,60 @@ func TestBundlesAndWishlistsRoutes(t *testing.T) {
 		fw.err = wishlistsdomain.ErrDuplicateName
 		if w := request(h, "POST", "/v1/wishlists", `{"name":"setup oficina"}`, "Bearer token"); w.Code != 409 || w.Body.String() != `{"error":"duplicate_name"}`+"\n" {
 			t.Fatalf("duplicate: %d %s", w.Code, w.Body.String())
+		}
+	})
+}
+
+type fakeReviews struct {
+	comm reviewsapp.Community
+	rev  reviewsapp.Review
+	q    reviewsapp.Question
+	err  error
+}
+
+func (f *fakeReviews) GetCommunity(context.Context, string, string) (reviewsapp.Community, error) {
+	return f.comm, f.err
+}
+func (f *fakeReviews) CreateReview(context.Context, string, string, int, string, string) (reviewsapp.Review, error) {
+	return f.rev, f.err
+}
+func (f *fakeReviews) DeleteReview(context.Context, string, string) error {
+	return f.err
+}
+func (f *fakeReviews) CreateQuestion(context.Context, string, string, string) (reviewsapp.Question, error) {
+	return f.q, f.err
+}
+
+func TestShippingAndVerifiedCommunityRoutes(t *testing.T) {
+	t.Run("shipping estimate calculates Ecuador zones and free threshold", func(t *testing.T) {
+		h := New(&fakeCatalog{}, &fakeCart{}, &fakeCheckout{}, verifier)
+		w := request(h, "GET", "/v1/shipping/estimate?zone=quito_cuenca&subtotalCents=32900", "", "")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"freeShippingApplied":true`) || !strings.Contains(w.Body.String(), `"warrantyMonths":12`) {
+			t.Fatalf("shipping: %d %s", w.Code, w.Body.String())
+		}
+	})
+
+	t.Run("reviews require verified purchase, enforce uniqueness, and allow owner removal", func(t *testing.T) {
+		fr := &fakeReviews{err: reviewsdomain.ErrUnverifiedPurchase}
+		h := New(&fakeCatalog{}, &fakeCart{}, &fakeCheckout{}, verifier, WithReviews(fr))
+		w := request(h, "POST", "/v1/catalog/GPU-4060/reviews", `{"rating":5,"title":"Buena","body":"Funciona bien"}`, "Bearer token")
+		if w.Code != 403 || w.Body.String() != `{"error":"unverified_purchase"}`+"\n" || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("unverified: %d %s", w.Code, w.Body.String())
+		}
+		fr.err = nil
+		fr.rev = reviewsapp.Review{ID: 1, Rating: 5, Title: "Buena", Body: "Funciona bien", AuthorLabel: "Comprador verificado", VerifiedPurchase: true, CreatedAt: "2026-12-20T15:00:00Z"}
+		w = request(h, "POST", "/v1/catalog/RAM-32G/reviews", `{"rating":5,"title":"Buena","body":"Funciona bien"}`, "Bearer token")
+		if w.Code != 201 || !strings.Contains(w.Body.String(), `"verifiedPurchase":true`) {
+			t.Fatalf("created review: %d %s", w.Code, w.Body.String())
+		}
+		w = request(h, "DELETE", "/v1/catalog/RAM-32G/reviews", "", "Bearer token")
+		if w.Code != 200 || w.Body.String() != `{"removed":true}`+"\n" {
+			t.Fatalf("delete review: %d %s", w.Code, w.Body.String())
+		}
+		fr.err = reviewsdomain.ErrNotFound
+		w = request(h, "DELETE", "/v1/catalog/RAM-32G/reviews", "", "Bearer token")
+		if w.Code != 404 {
+			t.Fatalf("delete missing review: %d %s", w.Code, w.Body.String())
 		}
 	})
 }

@@ -15,6 +15,8 @@ migration owner. Application startup does not run SQL; there are no destructive 
   `(sku, owner_id)` and FIFO `(sku, created_at, id)` indexes for authenticated restock notifications.
 - `0006_wishlists.up.sql` creates `wishlists` and `wishlist_items` for authenticated named
   saved hardware lists with per-owner case-insensitive name uniqueness and SKU foreign keys.
+- `0007_reviews_questions.up.sql` creates `product_reviews` (requiring a `web_orders` foreign key
+  and unique `(sku, owner_id)`) and `product_questions` for verified-buyer feedback and Q&A.
 `outbox_events` stores unique event IDs and immutable validated envelope bytes.
 The pending partial index supports due-time polling and recoverable leases via
 `next_attempt_at`; `attempts` starts at zero and `published_at` is initially null.

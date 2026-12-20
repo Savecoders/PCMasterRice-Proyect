@@ -42,7 +42,7 @@ up: init-env ## Start Postgres + Redis via compose.dev.yml and apply migrations 
 	@docker info >/dev/null 2>&1 || { printf 'Docker daemon is not reachable. Start Docker first (e.g. sudo systemctl start docker).\n' >&2; exit 1; }
 	$(COMPOSE) up -d --wait
 	if [[ -z "$$($(COMPOSE) exec -T postgres psql -tAq -U storefront_demo -d storefront_demo -c "SELECT to_regclass('public.catalog_products');")" ]]; then
-		{ for f in apps/api/migrations/000{1_orders_outbox,2_storefront_catalog,3_storefront_orders,4_catalog_specs,5_restock_waitlist,6_wishlists}.up.sql apps/api/seeds/storefront.sql; do test -s "$$f"; printf '\n'; cat "$$f"; done; } \
+		{ for f in apps/api/migrations/000{1_orders_outbox,2_storefront_catalog,3_storefront_orders,4_catalog_specs,5_restock_waitlist,6_wishlists,7_reviews_questions}.up.sql apps/api/seeds/storefront.sql; do test -s "$$f"; printf '\n'; cat "$$f"; done; } \
 			| $(COMPOSE) exec -T postgres psql -qX -1 -v ON_ERROR_STOP=1 -U storefront_demo -d storefront_demo
 		echo "seeded storefront_demo database"
 	fi
@@ -109,7 +109,7 @@ test-e2e: ## Run isolated disposable Go + Playwright WCAG 2.2 AA integration sui
 	pg=$$(docker run --detach --rm --pull=never --publish 127.0.0.1::5432 -e POSTGRES_DB=storefront_demo -e POSTGRES_USER=storefront_demo -e "POSTGRES_PASSWORD=$$password" "$$pg_image")
 	redis=$$(docker run --detach --rm --pull=never --publish 127.0.0.1::6379 "$$redis_image" redis-server --save '' --appendonly no --requirepass "$$password")
 	timeout 45 bash -c 'until docker exec "$$1" pg_isready -q -h 127.0.0.1 -d storefront_demo -U storefront_demo; do sleep 1; done' _ "$$pg"
-	{ for f in "$$api"/migrations/000{1_orders_outbox,2_storefront_catalog,3_storefront_orders,4_catalog_specs,5_restock_waitlist,6_wishlists}.up.sql "$$api"/seeds/storefront.sql; do test -s "$$f"; printf '\n'; tee < "$$f"; done; } \
+	{ for f in "$$api"/migrations/000{1_orders_outbox,2_storefront_catalog,3_storefront_orders,4_catalog_specs,5_restock_waitlist,6_wishlists,7_reviews_questions}.up.sql "$$api"/seeds/storefront.sql; do test -s "$$f"; printf '\n'; tee < "$$f"; done; } \
 		| docker exec -i "$$pg" psql -qX -1 -v ON_ERROR_STOP=1 -U storefront_demo -d storefront_demo
 	pg_host=$$(docker port "$$pg" 5432/tcp); redis_host=$$(docker port "$$redis" 6379/tcp)
 	export COMMERCE_PG_URL="postgres://storefront_demo:$$password@$$pg_host/storefront_demo?sslmode=disable"

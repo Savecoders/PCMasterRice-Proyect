@@ -26,6 +26,9 @@ import (
 	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	reviewsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/application"
+	reviewsdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/domain"
+	shippingdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/shipping/domain"
 	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
 	waitlistdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/domain"
 	wishlistsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/application"
@@ -61,6 +64,12 @@ type Wishlists interface {
 	AddItem(context.Context, string, string, string) (wishlistsapp.Wishlist, bool, error)
 	RemoveItem(context.Context, string, string, string) error
 }
+type Reviews interface {
+	GetCommunity(context.Context, string, string) (reviewsapp.Community, error)
+	CreateReview(context.Context, string, string, int, string, string) (reviewsapp.Review, error)
+	DeleteReview(context.Context, string, string) error
+	CreateQuestion(context.Context, string, string, string) (reviewsapp.Question, error)
+}
 
 // Option configures optional storefront HTTP handler settings.
 type Option func(*handler)
@@ -88,6 +97,13 @@ func WithWishlists(wishlists Wishlists) Option {
 	}
 }
 
+// WithReviews attaches the verified-buyer reviews and product Q&A service.
+func WithReviews(reviews Reviews) Option {
+	return func(h *handler) {
+		h.reviews = reviews
+	}
+}
+
 type handler struct {
 	catalog   Catalog
 	builder   *builderapp.Service
@@ -96,6 +112,7 @@ type handler struct {
 	checkout  Checkout
 	waitlist  Waitlist
 	wishlists Wishlists
+	reviews   Reviews
 	verify    func(context.Context, string) (string, error)
 	logger    *slog.Logger
 }
@@ -150,13 +167,18 @@ func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 		errors.Is(err, builderdomain.ErrInvalidSlot),
 		errors.Is(err, waitlistdomain.ErrInvalidRequest),
 		errors.Is(err, wishlistsdomain.ErrInvalidRequest),
-		errors.Is(err, bundlesdomain.ErrInvalidRequest):
+		errors.Is(err, bundlesdomain.ErrInvalidRequest),
+		errors.Is(err, shippingdomain.ErrInvalidRequest),
+		errors.Is(err, reviewsdomain.ErrInvalidRequest):
 		h.fail(w, r, http.StatusBadRequest, "invalid_request")
+	case errors.Is(err, reviewsdomain.ErrUnverifiedPurchase):
+		h.fail(w, r, http.StatusForbidden, "unverified_purchase")
 	case errors.Is(err, catalog.ErrNotFound),
 		errors.Is(err, orders.ErrNotFound),
 		errors.Is(err, waitlistdomain.ErrNotFound),
 		errors.Is(err, wishlistsdomain.ErrNotFound),
-		errors.Is(err, bundlesdomain.ErrNotFound):
+		errors.Is(err, bundlesdomain.ErrNotFound),
+		errors.Is(err, reviewsdomain.ErrNotFound):
 		h.fail(w, r, http.StatusNotFound, "not_found")
 	case errors.Is(err, waitlistdomain.ErrAlreadyInStock):
 		h.fail(w, r, http.StatusConflict, "already_in_stock")
@@ -166,6 +188,10 @@ func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 		h.fail(w, r, http.StatusConflict, "duplicate_name")
 	case errors.Is(err, wishlistsdomain.ErrLimit):
 		h.fail(w, r, http.StatusConflict, "wishlist_limit")
+	case errors.Is(err, reviewsdomain.ErrAlreadyReviewed):
+		h.fail(w, r, http.StatusConflict, "already_reviewed")
+	case errors.Is(err, reviewsdomain.ErrLimit):
+		h.fail(w, r, http.StatusConflict, "question_limit")
 	case errors.Is(err, orders.ErrStaleCart),
 		errors.Is(err, cart.ErrConflict),
 		errors.Is(err, cart.ErrLimit),
@@ -190,8 +216,16 @@ func routePattern(path string) string {
 		return "/v1/catalog"
 	case path == "/v1/catalog/compare":
 		return "/v1/catalog/compare"
+	case strings.HasPrefix(path, "/v1/catalog/") && strings.HasSuffix(path, "/community"):
+		return "/v1/catalog/{sku}/community"
+	case strings.HasPrefix(path, "/v1/catalog/") && strings.HasSuffix(path, "/reviews"):
+		return "/v1/catalog/{sku}/reviews"
+	case strings.HasPrefix(path, "/v1/catalog/") && strings.HasSuffix(path, "/questions"):
+		return "/v1/catalog/{sku}/questions"
 	case strings.HasPrefix(path, "/v1/catalog/"):
 		return "/v1/catalog/{sku}"
+	case path == "/v1/shipping/estimate":
+		return "/v1/shipping/estimate"
 	case path == "/v1/builder/evaluate":
 		return "/v1/builder/evaluate"
 	case path == "/v1/bundles":
@@ -468,11 +502,14 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	r = r.WithContext(ctx)
 	path := r.URL.Path
+	isCatalogWrite := strings.HasPrefix(path, "/v1/catalog/") &&
+		(strings.HasSuffix(path, "/reviews") || strings.HasSuffix(path, "/questions"))
 	private := path == "/v1/cart" || strings.HasPrefix(path, "/v1/cart/") ||
 		path == "/v1/orders" || strings.HasPrefix(path, "/v1/orders/") ||
 		path == "/v1/waitlist" || strings.HasPrefix(path, "/v1/waitlist/") ||
 		path == "/v1/wishlists" || strings.HasPrefix(path, "/v1/wishlists/") ||
-		(strings.HasPrefix(path, "/v1/bundles/") && strings.HasSuffix(path, "/cart"))
+		(strings.HasPrefix(path, "/v1/bundles/") && strings.HasSuffix(path, "/cart")) ||
+		isCatalogWrite
 	owner := ""
 	if private {
 		w.Header().Set("Cache-Control", "no-store")
@@ -536,6 +573,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}{Items: items})
 		return
 	}
+	if path == "/v1/shipping/estimate" && r.Method == http.MethodGet {
+		h.serveShippingEstimate(w, r)
+		return
+	}
 	if path == "/v1/bundles" && r.Method == http.MethodGet {
 		h.serveBundlesList(ctx, w, r)
 		return
@@ -556,6 +597,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.send(w, r, 200, eval)
+		return
+	}
+	if strings.HasPrefix(path, "/v1/catalog/") && strings.HasSuffix(path, "/community") && r.Method == http.MethodGet {
+		h.serveCatalogCommunity(ctx, w, r)
 		return
 	}
 	if strings.HasPrefix(path, "/v1/catalog/") && r.Method == http.MethodGet {
@@ -777,12 +822,216 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if isCatalogWrite && (r.Method == http.MethodPost || r.Method == http.MethodDelete) {
+		h.serveCatalogCommunityWrite(ctx, w, r, owner)
+		return
+	}
 	if strings.HasPrefix(path, "/v1/bundles/") && r.Method == http.MethodPost {
 		h.serveBundleAddToCart(ctx, w, r, owner)
 		return
 	}
 	if path == "/v1/wishlists" || strings.HasPrefix(path, "/v1/wishlists/") {
 		h.serveWishlists(ctx, w, r, owner)
+		return
+	}
+	h.fail(w, r, 404, "not_found")
+}
+
+func (h *handler) serveShippingEstimate(w http.ResponseWriter, r *http.Request) {
+	if len(r.URL.RawQuery) > 256 {
+		h.fail(w, r, 400, "invalid_request")
+		return
+	}
+	q, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		h.fail(w, r, 400, "invalid_request")
+		return
+	}
+	for k, v := range q {
+		if len(v) != 1 || (k != "zone" && k != "subtotalCents") {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+	}
+	var subtotal int64
+	if raw, ok := q["subtotalCents"]; ok {
+		parsed, okPrice := parsePriceCents(raw[0])
+		if !okPrice || parsed == nil {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		subtotal = *parsed
+	}
+	quote, err := shippingdomain.Estimate(shippingdomain.Zone(q.Get("zone")), subtotal)
+	if err != nil {
+		h.failure(w, r, err)
+		return
+	}
+	type zoneDTO struct {
+		Zone           string `json:"zone"`
+		Label          string `json:"label"`
+		EtaLabel       string `json:"etaLabel"`
+		BaseCostCents  int64  `json:"baseCostCents"`
+		Pickup         bool   `json:"pickup"`
+		FreeAboveCents int64  `json:"freeAboveCents"`
+	}
+	type quoteDTO struct {
+		Zone                string `json:"zone"`
+		Label               string `json:"label"`
+		EtaLabel            string `json:"etaLabel"`
+		CostCents           int64  `json:"costCents"`
+		FreeShippingApplied bool   `json:"freeShippingApplied"`
+		FreeAboveCents      int64  `json:"freeAboveCents"`
+		WarrantyMonths      int    `json:"warrantyMonths"`
+		WarrantySummary     string `json:"warrantySummary"`
+	}
+	rules := shippingdomain.Rules()
+	zones := make([]zoneDTO, len(rules))
+	for i, rule := range rules {
+		zones[i] = zoneDTO{
+			Zone:           string(rule.Zone),
+			Label:          rule.Label,
+			EtaLabel:       rule.EtaLabel,
+			BaseCostCents:  rule.BaseCostCents,
+			Pickup:         rule.Pickup,
+			FreeAboveCents: rule.FreeAboveCents,
+		}
+	}
+	h.send(w, r, 200, struct {
+		Estimate quoteDTO  `json:"estimate"`
+		Zones    []zoneDTO `json:"zones"`
+		Currency string    `json:"currency"`
+	}{
+		Estimate: quoteDTO{
+			Zone:                string(quote.Zone),
+			Label:               quote.Label,
+			EtaLabel:            quote.EtaLabel,
+			CostCents:           quote.CostCents,
+			FreeShippingApplied: quote.FreeShippingApplied,
+			FreeAboveCents:      quote.FreeAboveCents,
+			WarrantyMonths:      quote.WarrantyMonths,
+			WarrantySummary:     quote.WarrantySummary,
+		},
+		Zones:    zones,
+		Currency: "USD",
+	})
+}
+
+func (h *handler) serveCatalogCommunity(ctx context.Context, w http.ResponseWriter, r *http.Request) {
+	if r.URL.RawQuery != "" {
+		h.fail(w, r, 400, "invalid_request")
+		return
+	}
+	rest, _ := strings.CutPrefix(r.URL.Path, "/v1/catalog/")
+	sku, ok := strings.CutSuffix(rest, "/community")
+	if !ok || !orders.ValidSKU(sku) {
+		h.fail(w, r, 400, "invalid_request")
+		return
+	}
+	w.Header().Add("Vary", "Authorization")
+	viewer := ""
+	if len(r.Header.Values("Authorization")) > 0 {
+		w.Header().Set("Cache-Control", "no-store")
+		auth := strings.Fields(r.Header.Get("Authorization"))
+		if len(r.Header.Values("Authorization")) != 1 || len(auth) != 2 || !strings.EqualFold(auth[0], "Bearer") || len(auth[1]) > 2048 || h.verify == nil {
+			h.fail(w, r, 401, "unauthorized")
+			return
+		}
+		var err error
+		viewer, err = h.verify(ctx, auth[1])
+		if err != nil || viewer == "" {
+			h.fail(w, r, 401, "unauthorized")
+			return
+		}
+	}
+	if h.reviews == nil {
+		h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	comm, err := h.reviews.GetCommunity(ctx, sku, viewer)
+	if err != nil {
+		h.failure(w, r, err)
+		return
+	}
+	h.send(w, r, 200, comm)
+}
+
+func (h *handler) serveCatalogCommunityWrite(ctx context.Context, w http.ResponseWriter, r *http.Request, owner string) {
+	rest, _ := strings.CutPrefix(r.URL.Path, "/v1/catalog/")
+	if sku, ok := strings.CutSuffix(rest, "/reviews"); ok {
+		if !orders.ValidSKU(sku) {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		if r.Method == http.MethodDelete {
+			if !emptyBody(w, r) {
+				h.fail(w, r, 400, "invalid_request")
+				return
+			}
+			if h.reviews == nil {
+				h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			if err := h.reviews.DeleteReview(ctx, owner, sku); err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			h.send(w, r, 200, struct {
+				Removed bool `json:"removed"`
+			}{Removed: true})
+			return
+		}
+		var body struct {
+			Rating int    `json:"rating"`
+			Title  string `json:"title"`
+			Body   string `json:"body"`
+		}
+		if !decode(w, r, &body, "rating", "title", "body") {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		if _, _, err := reviewsdomain.ValidateReviewInput(owner, sku, body.Rating, body.Title, body.Body); err != nil {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		if h.reviews == nil {
+			h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+			return
+		}
+		rev, err := h.reviews.CreateReview(ctx, owner, sku, body.Rating, body.Title, body.Body)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		h.send(w, r, http.StatusCreated, rev)
+		return
+	}
+	if sku, ok := strings.CutSuffix(rest, "/questions"); ok && r.Method == http.MethodPost {
+		if !orders.ValidSKU(sku) {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		var body struct {
+			Question string `json:"question"`
+		}
+		if !decode(w, r, &body, "question") {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		if _, err := reviewsdomain.ValidateQuestionInput(owner, sku, body.Question); err != nil {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		if h.reviews == nil {
+			h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+			return
+		}
+		q, err := h.reviews.CreateQuestion(ctx, owner, sku, body.Question)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		h.send(w, r, http.StatusCreated, q)
 		return
 	}
 	h.fail(w, r, 404, "not_found")
@@ -1021,6 +1270,7 @@ func (h *handler) serveWishlists(ctx context.Context, w http.ResponseWriter, r *
 	}
 	h.fail(w, r, 404, "not_found")
 }
+
 func (h *handler) cartResponse(w http.ResponseWriter, r *http.Request, state cart.State) {
 	skus := make([]string, 0, len(state.Items))
 	for sku := range state.Items {

@@ -310,6 +310,37 @@ func TestStorefrontAPI(t *testing.T) {
 	}
 	check("PUT", "/v1/cart/AUD-CLOUD3", buyer, map[string]int{"quantity": 0}, 200)
 	check("DELETE", "/v1/wishlists/"+wl.ID, buyer, nil, 200)
+
+	// Ecuador shipping/warranty estimator and verified-buyer reviews (CONFIRMED orders only).
+	shipRes := check("GET", "/v1/shipping/estimate?zone=guayaquil_urban&subtotalCents=14900", "", nil, 200)
+	var shipBody struct {
+		Estimate struct {
+			CostCents      int64 `json:"costCents"`
+			WarrantyMonths int   `json:"warrantyMonths"`
+		} `json:"estimate"`
+	}
+	if err := json.Unmarshal(shipRes.body, &shipBody); err != nil || shipBody.Estimate.CostCents != 400 || shipBody.Estimate.WarrantyMonths != 12 {
+		t.Fatalf("shipping estimate: %s (%v)", shipRes.body, err)
+	}
+
+	// Zero seeded reviews; buyer has CONFIRMED order for RAM-32G, NOT for GPU-4060; other has none.
+	commEmpty := check("GET", "/v1/catalog/RAM-32G/community", buyer, nil, 200)
+	var comm struct {
+		ReviewCount       int  `json:"reviewCount"`
+		ViewerCanReview   bool `json:"viewerCanReview"`
+		ViewerHasReviewed bool `json:"viewerHasReviewed"`
+	}
+	if err := json.Unmarshal(commEmpty.body, &comm); err != nil || comm.ReviewCount != 0 || !comm.ViewerCanReview || comm.ViewerHasReviewed {
+		t.Fatalf("expected empty verified eligibility for demo-shopper on RAM-32G: %s (%v)", commEmpty.body, err)
+	}
+	check("POST", "/v1/catalog/GPU-4060/reviews", buyer, map[string]any{"rating": 5, "title": "No comprada", "body": "Debe rechazarse"}, 403)
+	check("POST", "/v1/catalog/RAM-32G/reviews", other, map[string]any{"rating": 5, "title": "Ajeno", "body": "Debe rechazarse"}, 403)
+	check("POST", "/v1/catalog/RAM-32G/reviews", buyer, map[string]any{"rating": 5, "title": "Estable con EXPO", "body": "Arrancó a 5600 MT/s con perfil EXPO sin ajustes extra."}, 201)
+	check("POST", "/v1/catalog/RAM-32G/reviews", buyer, map[string]any{"rating": 4, "title": "Duplicada", "body": "Debe rechazarse"}, 409)
+	check("DELETE", "/v1/catalog/RAM-32G/reviews", other, nil, 404)
+	check("DELETE", "/v1/catalog/RAM-32G/reviews", buyer, nil, 200)
+	check("DELETE", "/v1/catalog/RAM-32G/reviews", buyer, nil, 404)
+	check("POST", "/v1/catalog/GPU-4060/questions", other, map[string]any{"question": "¿Incluye adaptador de corriente PCIe?"}, 201)
 }
 
 func credential(t *testing.T, subject string) string {

@@ -22,6 +22,8 @@ import (
 	orderstore "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/infrastructure/postgres"
 	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/storefrontauth"
 	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/storefronthttp"
+	reviewsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/application"
+	reviewspg "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/infrastructure/postgres"
 	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
 	waitlistpg "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/infrastructure/postgres"
 	wishlistsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/application"
@@ -99,6 +101,7 @@ func Open(ctx context.Context, bind string, logger *slog.Logger) (http.Handler, 
 	checkout := orders.NewCheckout(orderstore.NewCheckoutStore(pool), carts, orders.WithCheckoutLogger(logger))
 	waitlists := waitlistapp.NewService(waitlistpg.New(pool))
 	wishlists := wishlistsapp.NewService(wishlistspg.New(pool))
+	reviews := reviewsapp.NewService(reviewspg.New(pool))
 	return storefronthttp.New(
 		catalog.New(pool),
 		carts,
@@ -107,6 +110,7 @@ func Open(ctx context.Context, bind string, logger *slog.Logger) (http.Handler, 
 		storefronthttp.WithLogger(logger),
 		storefronthttp.WithWaitlist(waitlists),
 		storefronthttp.WithWishlists(wishlists),
+		storefronthttp.WithReviews(reviews),
 	), closeStores, nil
 }
 
