@@ -92,14 +92,46 @@ const skuVisuals: Record<string, HardwareVisual> = {
     width: 800,
     height: 600,
   },
+  "MB-B650M": {
+    src: "/images/mb-b650m.jpg",
+    alt: "Placa madre Micro-ATX AM5 en negro carbón con disipadores de aluminio cepillado",
+    width: 800,
+    height: 600,
+  },
+  "MB-B760M": {
+    src: "/images/mb-b760m.jpg",
+    alt: "Placa madre Micro-ATX LGA1700 en pizarra oscura con disipadores plateados",
+    width: 800,
+    height: 600,
+  },
+  "PSU-650": {
+    src: "/images/psu-650.jpg",
+    alt: "Fuente de poder ATX de 650 W totalmente modular en negro anodizado",
+    width: 800,
+    height: 600,
+  },
+  "PSU-450": {
+    src: "/images/psu-450.jpg",
+    alt: "Fuente de poder ATX compacta de 450 W en acabado grafito mate",
+    width: 800,
+    height: 600,
+  },
+  "CASE-4000D": {
+    src: "/images/case-4000d.jpg",
+    alt: "Gabinete Mid-Tower ATX negro mate con panel frontal perforado y vidrio templado",
+    width: 800,
+    height: 600,
+  },
 };
 
 const categoryVisuals: Record<string, HardwareVisual> = {
   "Tarjetas gráficas": skuVisuals["GPU-4070"],
   Procesadores: skuVisuals["CPU-7600"],
+  "Placas madre": skuVisuals["MB-B650M"],
   Memorias: skuVisuals["RAM-32G"],
   Almacenamiento: skuVisuals["SSD-1TB"],
-  Fuentes: skuVisuals["PSU-750"],
+  Fuentes: skuVisuals["PSU-650"],
+  Gabinetes: skuVisuals["CASE-4000D"],
   "Audio y headsets": skuVisuals["AUD-CLOUD3"],
   Periféricos: skuVisuals["KEY-K65"],
   Monitores: skuVisuals["MON-G27Q"],
