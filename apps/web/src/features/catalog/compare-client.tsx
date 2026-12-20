@@ -98,6 +98,7 @@ export function CompareTray() {
     items.length === 0 ||
     pathname === "/compare" ||
     pathname === "/builder" ||
+    pathname === "/waitlist" ||
     pathname === "/sign-in" ||
     pathname === "/register"
   ) {

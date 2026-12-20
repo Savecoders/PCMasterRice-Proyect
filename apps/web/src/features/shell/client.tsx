@@ -148,6 +148,14 @@ export function Navigation() {
             >
               Mis pedidos
             </Link>
+            <Link
+              href="/waitlist"
+              prefetch={false}
+              onClick={close}
+              className="rounded-lg px-3 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
+            >
+              Lista de espera
+            </Link>
             <div className="mt-2 grid grid-cols-2 gap-2.5 border-t border-border pt-3">
               <Link
                 href="/sign-in"

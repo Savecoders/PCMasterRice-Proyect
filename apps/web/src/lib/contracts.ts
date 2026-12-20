@@ -91,6 +91,28 @@ export const builderBatchSlotsSchema = z.strictObject({
   peripheral: builderSkuSchema.optional(),
 });
 
+export const waitlistSubscriptionSchema = z.strictObject({
+  sku: builderSkuSchema,
+  productName: z.string(),
+  brand: z.string(),
+  category: z.string(),
+  priceCents: cents,
+  availableQty: z.number().int().nonnegative(),
+  restockEta: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).nullable(),
+  status: z.enum(['WAITING', 'NOTIFIED', 'CANCELLED']),
+  position: z.number().int().positive(),
+  queueLength: z.number().int().positive(),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+export const waitlistListSchema = z.strictObject({
+  items: z.array(waitlistSubscriptionSchema).max(20),
+});
+
+export const waitlistRemovalSchema = z.strictObject({
+  removed: z.literal(true),
+});
+
 const lineSchema = z.strictObject({
   sku: z.string(),
   name: z.string(),
@@ -136,6 +158,7 @@ export type Order = z.infer<typeof orderSchema>;
 export type BuilderSlot = z.infer<typeof builderSlotSchema>;
 export type BuilderEvaluation = z.infer<typeof builderEvaluationSchema>;
 export type BuilderIssue = z.infer<typeof builderIssueSchema>;
+export type WaitlistSubscription = z.infer<typeof waitlistSubscriptionSchema>;
 
 export const builderSlotsMeta: ReadonlyArray<{
   slot: BuilderSlot;

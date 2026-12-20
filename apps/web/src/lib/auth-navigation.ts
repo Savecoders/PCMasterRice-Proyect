@@ -38,7 +38,7 @@ function isBuilderReturnPath(value: string): boolean {
 
 export function isAuthReturnPath(value: unknown): value is string {
   return typeof value === 'string' && (
-    value === '/cart' || value === '/checkout' || value === '/orders'
+    value === '/cart' || value === '/checkout' || value === '/orders' || value === '/waitlist'
     || orderDetail.test(value) || productDetail.test(value)
     || isBuilderReturnPath(value)
   );

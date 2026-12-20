@@ -6,8 +6,16 @@ import { AspectRatio } from "@usalyt/ui/aspect-ratio";
 import { Card } from "@usalyt/ui/card";
 import { Separator } from "@usalyt/ui/separator";
 import { api, CommerceError, errorMessage } from "../../lib/api";
-import { formatSpecLabel, money, productSchema } from "../../lib/contracts";
+import { currentSubject } from "../../lib/auth";
+import {
+  formatSpecLabel,
+  money,
+  productSchema,
+  waitlistSubscriptionSchema,
+  type WaitlistSubscription,
+} from "../../lib/contracts";
 import { CartForm } from "../cart/forms";
+import { ProductWaitlistPanel } from "../waitlist/waitlist-panel";
 import { Availability, formatRestockDate } from "./catalog";
 import { CompareToggleButton } from "./compare-client";
 import { productVisual } from "./media";
@@ -29,6 +37,23 @@ export async function ProductDetail({ sku }: { sku: string }) {
         <AlertDescription>{errorMessage(error)}</AlertDescription>
       </Alert>
     );
+  }
+
+  let waitlistSubject = null;
+  let waitlistSubscription: WaitlistSubscription | null = null;
+  if (product.availableQty === 0) {
+    waitlistSubject = await currentSubject();
+    if (waitlistSubject) {
+      try {
+        waitlistSubscription = await api(
+          `/v1/waitlist/${encodeURIComponent(product.sku)}`,
+          waitlistSubscriptionSchema,
+          { subject: waitlistSubject }
+        );
+      } catch {
+        waitlistSubscription = null;
+      }
+    }
   }
 
   const visual = productVisual(product.sku, product.category, product.name);
@@ -129,19 +154,27 @@ export async function ProductDetail({ sku }: { sku: string }) {
             {product.availableQty > 0 ? (
               <CartForm sku={product.sku} add />
             ) : (
-              <Alert variant="warning">
-                <AlertTitle>Sin disponibilidad inmediata</AlertTitle>
-                <AlertDescription>
-                  Este producto no está disponible por ahora.
-                  {product.restockEta && (
-                    <>
-                      {" "}
-                      Reposición estimada:{" "}
-                      <strong>{formatRestockDate(product.restockEta)}</strong>.
-                    </>
-                  )}
-                </AlertDescription>
-              </Alert>
+              <>
+                <Alert variant="warning">
+                  <AlertTitle>Sin disponibilidad inmediata</AlertTitle>
+                  <AlertDescription>
+                    Este producto no está disponible por ahora.
+                    {product.restockEta && (
+                      <>
+                        {" "}
+                        Reposición estimada:{" "}
+                        <strong>{formatRestockDate(product.restockEta)}</strong>.
+                      </>
+                    )}
+                  </AlertDescription>
+                </Alert>
+                <ProductWaitlistPanel
+                  sku={product.sku}
+                  productName={product.name}
+                  initialSubscription={waitlistSubscription}
+                  signedIn={Boolean(waitlistSubject)}
+                />
+              </>
             )}
 
             <p className="mt-4 mb-0 text-xs text-muted-foreground">

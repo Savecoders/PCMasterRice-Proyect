@@ -13,7 +13,7 @@ async function credential(subject: Subject) {
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setIssuer('pcmasterpiece-web').setAudience('pcmasterpiece-api').setSubject(subject).setIssuedAt(now).setExpirationTime(now + 60).sign(new TextEncoder().encode(secret));
 }
-export async function api<T>(path: string, schema: z.ZodType<T>, options: { subject?: Subject; method?: 'PUT' | 'POST'; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, schema: z.ZodType<T>, options: { subject?: Subject; method?: 'PUT' | 'POST' | 'DELETE'; body?: unknown } = {}): Promise<T> {
   try {
     const base = loopbackURL(process.env.COMMERCE_API_URL ?? '');
     const url = new URL(path, base);
@@ -23,7 +23,7 @@ export async function api<T>(path: string, schema: z.ZodType<T>, options: { subj
     if (options.body) headers['Content-Type'] = 'application/json';
     const response = await fetch(url, { headers, method: options.method ?? 'GET', body: options.body ? JSON.stringify(options.body) : undefined, signal: AbortSignal.timeout(5000), redirect: 'error', ...(options.subject || options.method ? { cache: 'no-store' as const } : { next: { revalidate: 30 } }) });
     if (!response.ok) {
-      const error = z.strictObject({ error: z.enum(['invalid_request', 'unauthorized', 'not_found', 'stale_cart', 'incompatible_build', 'unavailable']) }).safeParse(await response.json());
+      const error = z.strictObject({ error: z.enum(['invalid_request', 'unauthorized', 'not_found', 'stale_cart', 'incompatible_build', 'already_in_stock', 'waitlist_limit', 'unavailable']) }).safeParse(await response.json());
       throw new CommerceError(error.success ? error.data.error : 'unavailable');
     }
     const result = schema.safeParse(await response.json());
@@ -33,6 +33,8 @@ export async function api<T>(path: string, schema: z.ZodType<T>, options: { subj
 }
 export function errorMessage(error: unknown): string {
   if (error instanceof CommerceError) {
+    if (error.code === 'already_in_stock') return 'Este producto ya tiene stock disponible. Puedes agregarlo directamente al carrito.';
+    if (error.code === 'waitlist_limit') return 'Alcanzaste el límite de 20 avisos activos en tu lista de espera.';
     if (error.code === 'incompatible_build') return 'La configuración tiene incompatibilidades técnicas. Corrige los errores antes de agregarla al carrito.';
     if (error.code === 'stale_cart') return 'El carrito cambió o algún componente no tiene stock disponible. Revisa la selección antes de continuar.';
     if (error.code === 'unauthorized') return 'Inicia sesión para continuar.';

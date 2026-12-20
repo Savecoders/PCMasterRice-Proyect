@@ -114,7 +114,18 @@ export async function Orders({ id }: { id?: string }) {
           </p>
         </div>
 
-        <RefreshOrders />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ButtonLink
+            href="/waitlist"
+            prefetch={false}
+            variant="outline"
+            size="sm"
+            className="rounded-full font-mono text-xs uppercase"
+          >
+            Lista de espera
+          </ButtonLink>
+          <RefreshOrders />
+        </div>
       </div>
 
       {orders.length === 0 ? (

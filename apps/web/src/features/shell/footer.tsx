@@ -116,6 +116,15 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
+                  href="/waitlist"
+                  prefetch={false}
+                  className="text-muted-foreground no-underline transition-colors hover:text-foreground"
+                >
+                  Lista de espera
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/sign-in"
                   prefetch={false}
                   className="text-muted-foreground no-underline transition-colors hover:text-foreground"
