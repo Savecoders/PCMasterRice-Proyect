@@ -97,6 +97,7 @@ export function CompareTray() {
   if (
     items.length === 0 ||
     pathname === "/compare" ||
+    pathname === "/builder" ||
     pathname === "/sign-in" ||
     pathname === "/register"
   ) {

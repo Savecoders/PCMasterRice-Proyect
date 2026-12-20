@@ -3,11 +3,44 @@ export type AccountIntent = 'sign-in' | 'register';
 const orderDetail = /^\/orders\/[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$/;
 const productDetail = /^\/products\/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::([0-9]{1,5}))?$/;
+const builderSlotNames = new Set([
+  'cpu',
+  'motherboard',
+  'ram',
+  'gpu',
+  'storage',
+  'psu',
+  'case',
+  'monitor',
+  'audio',
+  'peripheral',
+]);
+const builderSku = /^[A-Z0-9-]{1,40}$/;
+
+function isBuilderReturnPath(value: string): boolean {
+  if (value === '/builder') return true;
+  if (!value.startsWith('/builder?') || value.length > 512) return false;
+  const query = value.slice('/builder?'.length);
+  if (!query || query.includes('#') || query.includes('%')) return false;
+  const seen = new Set<string>();
+  for (const pair of query.split('&')) {
+    const eq = pair.indexOf('=');
+    if (eq <= 0 || pair.indexOf('=', eq + 1) !== -1) return false;
+    const key = pair.slice(0, eq);
+    const val = pair.slice(eq + 1);
+    if (!builderSlotNames.has(key) || seen.has(key) || !builderSku.test(val)) {
+      return false;
+    }
+    seen.add(key);
+  }
+  return seen.size > 0;
+}
 
 export function isAuthReturnPath(value: unknown): value is string {
   return typeof value === 'string' && (
     value === '/cart' || value === '/checkout' || value === '/orders'
     || orderDetail.test(value) || productDetail.test(value)
+    || isBuilderReturnPath(value)
   );
 }
 

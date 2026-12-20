@@ -20,7 +20,7 @@ const navItems = [
   { href: "/#catalogo", match: "/", label: "CATÁLOGO", prefetch: undefined },
   { href: "/#categorias", match: "", label: "CATEGORÍAS", prefetch: undefined },
   { href: "/compare", match: "/compare", label: "COMPARAR", prefetch: undefined },
-  { href: "/#ensamblaje", match: "", label: "ENSAMBLAJE", prefetch: undefined },
+  { href: "/builder", match: "/builder", label: "ARMADOR PC", prefetch: undefined },
   { href: "/orders", match: "/orders", label: "MIS PEDIDOS", prefetch: false as const },
 ];
 
@@ -127,11 +127,18 @@ export function Navigation() {
               Categorías
             </Link>
             <Link
-              href="/#ensamblaje"
+              href="/compare"
               onClick={close}
               className="rounded-lg px-3 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
             >
-              Ensamblaje
+              Comparar
+            </Link>
+            <Link
+              href="/builder"
+              onClick={close}
+              className="rounded-lg px-3 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
+            >
+              Armador PC
             </Link>
             <Link
               href="/orders"

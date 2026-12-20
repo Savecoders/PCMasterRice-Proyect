@@ -156,7 +156,7 @@ export function StoreHero() {
             </Link>
 
             <Link
-              href="#ensamblaje"
+              href="/builder"
               className="bento-cta flex h-11 items-center justify-between gap-3 rounded-full border border-(--ink-on-mint)/45 bg-transparent pl-5 pr-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-(--ink-on-mint) no-underline uppercase hover:border-(--ink-on-mint) hover:bg-(--ink-on-mint)/5"
             >
               <span>ARMAR PC</span>
@@ -171,7 +171,7 @@ export function StoreHero() {
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           {/* Tile 3: Matte Charcoal editorial tile */}
           <Link
-            href="#ensamblaje"
+            href="/builder"
             className="bento-cta group flex min-h-[240px] flex-col justify-between rounded-[24px] bg-(--surface-bento-charcoal) p-6 text-(--ink-on-dark) no-underline hover:bg-[#1b1b1c]"
           >
             <div className="flex items-start justify-end">
@@ -381,10 +381,10 @@ export function AssemblyEditorialBanner() {
 
             <div className="pt-2">
               <Link
-                href="#catalogo"
+                href="/builder"
                 className="bento-cta inline-flex h-11 items-center gap-4 rounded-full bg-(--surface-paper) pl-5 pr-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
               >
-                <span>ELEGIR COMPONENTES</span>
+                <span>ABRIR ARMADOR PC</span>
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-(--surface-bento-charcoal) text-(--surface-paper)">
                   <ArrowRightIcon className="h-3.5 w-3.5" />
                 </span>

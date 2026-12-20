@@ -36,6 +36,61 @@ export const compareSchema = z.strictObject({
   items: z.array(productSchema),
 });
 
+export const builderSlotSchema = z.enum([
+  'cpu',
+  'motherboard',
+  'ram',
+  'gpu',
+  'storage',
+  'psu',
+  'case',
+  'monitor',
+  'audio',
+  'peripheral',
+]);
+
+export const builderSlotResultSchema = z.strictObject({
+  slot: builderSlotSchema,
+  required: z.boolean(),
+  product: productSchema.nullable(),
+});
+
+export const builderIssueSchema = z.strictObject({
+  code: z.string().min(1),
+  severity: z.enum(['error', 'warning']),
+  slots: z.array(builderSlotSchema),
+  message: z.string(),
+  alternatives: z.array(productSchema),
+});
+
+export const builderEvaluationSchema = z.strictObject({
+  compatible: z.boolean(),
+  completeCore: z.boolean(),
+  allInStock: z.boolean(),
+  totalCents: cents,
+  currency: z.literal('USD'),
+  estimatedWatts: z.number().int().nonnegative(),
+  recommendedPsuWatts: z.number().int().nonnegative(),
+  selectedPsuWatts: z.number().int().nonnegative(),
+  slots: z.array(builderSlotResultSchema),
+  issues: z.array(builderIssueSchema),
+});
+
+const builderSkuSchema = z.string().regex(/^[A-Z0-9-]{1,40}$/);
+
+export const builderBatchSlotsSchema = z.strictObject({
+  cpu: builderSkuSchema.optional(),
+  motherboard: builderSkuSchema.optional(),
+  ram: builderSkuSchema.optional(),
+  gpu: builderSkuSchema.optional(),
+  storage: builderSkuSchema.optional(),
+  psu: builderSkuSchema.optional(),
+  case: builderSkuSchema.optional(),
+  monitor: builderSkuSchema.optional(),
+  audio: builderSkuSchema.optional(),
+  peripheral: builderSkuSchema.optional(),
+});
+
 const lineSchema = z.strictObject({
   sku: z.string(),
   name: z.string(),
@@ -78,6 +133,110 @@ export const checkoutSchema = z.strictObject({
 export type Product = z.infer<typeof productSchema>;
 export type Cart = z.infer<typeof cartSchema>;
 export type Order = z.infer<typeof orderSchema>;
+export type BuilderSlot = z.infer<typeof builderSlotSchema>;
+export type BuilderEvaluation = z.infer<typeof builderEvaluationSchema>;
+export type BuilderIssue = z.infer<typeof builderIssueSchema>;
+
+export const builderSlotsMeta: ReadonlyArray<{
+  slot: BuilderSlot;
+  number: string;
+  label: string;
+  hint: string;
+  section: 'core' | 'setup';
+  required: boolean;
+  categories: readonly string[];
+}> = [
+  {
+    slot: 'cpu',
+    number: '01',
+    label: 'Procesador (CPU)',
+    hint: 'Define el socket y la plataforma base del equipo.',
+    section: 'core',
+    required: true,
+    categories: ['Procesadores'],
+  },
+  {
+    slot: 'motherboard',
+    number: '02',
+    label: 'Placa madre',
+    hint: 'Debe coincidir con el socket del CPU y la generación de memoria.',
+    section: 'core',
+    required: true,
+    categories: ['Placas madre'],
+  },
+  {
+    slot: 'ram',
+    number: '03',
+    label: 'Memoria RAM',
+    hint: 'Verifica que la generación DDR coincida con la placa madre.',
+    section: 'core',
+    required: true,
+    categories: ['Memorias'],
+  },
+  {
+    slot: 'gpu',
+    number: '04',
+    label: 'Tarjeta gráfica (GPU)',
+    hint: 'Opcional si el CPU integra gráficos; determina la fuente recomendada.',
+    section: 'core',
+    required: false,
+    categories: ['Tarjetas gráficas'],
+  },
+  {
+    slot: 'storage',
+    number: '05',
+    label: 'Almacenamiento NVMe',
+    hint: 'Unidad principal M.2 para sistema operativo y proyectos.',
+    section: 'core',
+    required: true,
+    categories: ['Almacenamiento'],
+  },
+  {
+    slot: 'psu',
+    number: '06',
+    label: 'Fuente de poder (PSU)',
+    hint: 'Go calcula el consumo estimado y exige holgura segura.',
+    section: 'core',
+    required: true,
+    categories: ['Fuentes'],
+  },
+  {
+    slot: 'case',
+    number: '07',
+    label: 'Gabinete',
+    hint: 'Se valida que admita el formato físico de la placa madre.',
+    section: 'core',
+    required: true,
+    categories: ['Gabinetes'],
+  },
+  {
+    slot: 'monitor',
+    number: '08',
+    label: 'Monitor',
+    hint: 'Pantalla opcional para completar la estación de trabajo o juego.',
+    section: 'setup',
+    required: false,
+    categories: ['Monitores'],
+  },
+  {
+    slot: 'audio',
+    number: '09',
+    label: 'Audio y headsets',
+    hint: 'Headsets inalámbricos o audífonos con cancelación activa.',
+    section: 'setup',
+    required: false,
+    categories: ['Audio y headsets'],
+  },
+  {
+    slot: 'peripheral',
+    number: '10',
+    label: 'Periféricos y gadgets',
+    hint: 'Teclados mecánicos, mouse ultraligeros o hubs USB-C.',
+    section: 'setup',
+    required: false,
+    categories: ['Periféricos', 'Gadgets y accesorios'],
+  },
+];
 
 export const catalogSortOptions = [
   { value: '', label: 'Código SKU (A–Z)' },
@@ -92,11 +251,13 @@ export const specLabels: Record<string, string> = {
   anc: 'Cancelación de ruido',
   arquitectura: 'Arquitectura',
   autonomia: 'Autonomía',
+  bahias: 'Bahías de almacenamiento',
   bus: 'Bus de memoria',
   capacidad: 'Capacidad',
   carga_pd: 'Carga USB-C PD',
   certificacion: 'Certificación',
   chasis: 'Chasis',
+  chipset: 'Chipset',
   compatibilidad: 'Compatibilidad',
   conector_gpu: 'Conector GPU',
   conexion: 'Conectividad',
@@ -108,6 +269,7 @@ export const specLabels: Record<string, string> = {
   formato: 'Formato',
   frecuencia: 'Frecuencia',
   frecuencia_boost: 'Frecuencia boost',
+  gpu_max: 'Largo máximo de GPU',
   graficos: 'Gráficos integrados',
   hot_swap: 'Hot-swap',
   interfaz: 'Interfaz',
@@ -122,9 +284,11 @@ export const specLabels: Record<string, string> = {
   panel: 'Panel',
   perfil: 'Perfil',
   peso: 'Peso',
+  placas_compatibles: 'Placas compatibles',
   potencia: 'Potencia',
   psu_recomendada: 'Fuente recomendada',
   puertos: 'Puertos',
+  ranuras_m2: 'Ranuras M.2',
   resistencia: 'Resistencia',
   resolucion: 'Resolución',
   salidas: 'Salidas de video',
@@ -137,6 +301,7 @@ export const specLabels: Record<string, string> = {
   tipo: 'Tipo',
   velocidad: 'Velocidad',
   ventilador: 'Ventilador',
+  ventiladores: 'Ventiladores incluidos',
   video: 'Salida de video',
   voltaje: 'Voltaje',
   vram: 'VRAM',
