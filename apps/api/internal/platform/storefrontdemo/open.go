@@ -24,6 +24,8 @@ import (
 	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/storefronthttp"
 	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
 	waitlistpg "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/infrastructure/postgres"
+	wishlistsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/application"
+	wishlistspg "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/infrastructure/postgres"
 )
 
 // Open returns nil routes in the default health-only mode. The demo mode
@@ -96,6 +98,7 @@ func Open(ctx context.Context, bind string, logger *slog.Logger) (http.Handler, 
 	carts := redisstore.New(cache)
 	checkout := orders.NewCheckout(orderstore.NewCheckoutStore(pool), carts, orders.WithCheckoutLogger(logger))
 	waitlists := waitlistapp.NewService(waitlistpg.New(pool))
+	wishlists := wishlistsapp.NewService(wishlistspg.New(pool))
 	return storefronthttp.New(
 		catalog.New(pool),
 		carts,
@@ -103,6 +106,7 @@ func Open(ctx context.Context, bind string, logger *slog.Logger) (http.Handler, 
 		verifier.Verify,
 		storefronthttp.WithLogger(logger),
 		storefronthttp.WithWaitlist(waitlists),
+		storefronthttp.WithWishlists(wishlists),
 	), closeStores, nil
 }
 

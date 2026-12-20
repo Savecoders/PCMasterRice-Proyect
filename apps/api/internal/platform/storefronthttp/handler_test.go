@@ -17,6 +17,8 @@ import (
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
 	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
 	waitlistdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/domain"
+	wishlistsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/application"
+	wishlistsdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/domain"
 )
 
 type fakeCatalog struct {
@@ -178,6 +180,12 @@ func TestRejectsHaveNoEffects(t *testing.T) {
 		{"waitlist put rejects body", "PUT", "/v1/waitlist/GPU-4070", `{"x":1}`, "Bearer token", "invalid_request", 400},
 		{"waitlist delete rejects body", "DELETE", "/v1/waitlist/GPU-4070", `{"x":1}`, "Bearer token", "invalid_request", 400},
 		{"waitlist query rejected", "GET", "/v1/waitlist?x=1", "", "Bearer token", "invalid_request", 400},
+		{"bundles bad sku filter", "GET", "/v1/bundles?sku=bad", "", "", "invalid_request", 400},
+		{"bundles unknown param", "GET", "/v1/bundles?x=1", "", "", "invalid_request", 400},
+		{"bundle cart no auth", "POST", "/v1/bundles/BUNDLE-AM5-CORE/cart", "", "", "unauthorized", 401},
+		{"wishlists no auth", "GET", "/v1/wishlists", "", "", "unauthorized", 401},
+		{"wishlists blank name", "POST", "/v1/wishlists", `{"name":"   "}`, "Bearer token", "invalid_request", 400},
+		{"wishlists item bad sku", "PUT", "/v1/wishlists/11111111-1111-4111-8111-111111111111/items/bad", "", "Bearer token", "invalid_request", 400},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cat := &fakeCatalog{}
@@ -187,7 +195,7 @@ func TestRejectsHaveNoEffects(t *testing.T) {
 			if w.Code != tc.status || w.Body.String() != `{"error":"`+tc.code+`"}`+"\n" || cat.calls+ca.calls+co.calls != 0 {
 				t.Fatalf("status=%d body=%s calls=%d", w.Code, w.Body.String(), cat.calls+ca.calls+co.calls)
 			}
-			if strings.Contains(tc.path, "/cart") || strings.Contains(tc.path, "/orders") || strings.Contains(tc.path, "/waitlist") {
+			if strings.Contains(tc.path, "/cart") || strings.Contains(tc.path, "/orders") || strings.Contains(tc.path, "/waitlist") || strings.Contains(tc.path, "/wishlists") {
 				if w.Header().Get("Cache-Control") != "no-store" {
 					t.Fatal("private response cached")
 				}
@@ -457,6 +465,93 @@ func TestWaitlistRoutesAndErrors(t *testing.T) {
 		h := New(&fakeCatalog{}, &fakeCart{}, &fakeCheckout{}, verifier)
 		if w := request(h, "GET", "/v1/waitlist", "", "Bearer token"); w.Code != 503 {
 			t.Fatalf("expected 503, got %d", w.Code)
+		}
+	})
+}
+
+type fakeWishlists struct {
+	calls   int
+	owner   string
+	wl      wishlistsapp.Wishlist
+	lists   []wishlistsapp.Wishlist
+	created bool
+	err     error
+}
+
+func (f *fakeWishlists) Create(_ context.Context, owner, _ string) (wishlistsapp.Wishlist, error) {
+	f.calls++
+	f.owner = owner
+	return f.wl, f.err
+}
+func (f *fakeWishlists) Delete(_ context.Context, owner, _ string) error {
+	f.calls++
+	f.owner = owner
+	return f.err
+}
+func (f *fakeWishlists) List(_ context.Context, owner string) ([]wishlistsapp.Wishlist, error) {
+	f.calls++
+	f.owner = owner
+	return f.lists, f.err
+}
+func (f *fakeWishlists) Get(_ context.Context, owner, _ string) (wishlistsapp.Wishlist, error) {
+	f.calls++
+	f.owner = owner
+	return f.wl, f.err
+}
+func (f *fakeWishlists) AddItem(_ context.Context, owner, _, _ string) (wishlistsapp.Wishlist, bool, error) {
+	f.calls++
+	f.owner = owner
+	return f.wl, f.created, f.err
+}
+func (f *fakeWishlists) RemoveItem(_ context.Context, owner, _, _ string) error {
+	f.calls++
+	f.owner = owner
+	return f.err
+}
+
+func TestBundlesAndWishlistsRoutes(t *testing.T) {
+	am5Products := map[string]catalog.Product{
+		"CPU-7600": {SKU: "CPU-7600", Name: "AMD Ryzen 5 7600", PriceCents: 21900, AvailableQty: 12},
+		"MB-B650M": {SKU: "MB-B650M", Name: "MSI PRO B650M-A WiFi", PriceCents: 16900, AvailableQty: 8},
+		"RAM-32G":  {SKU: "RAM-32G", Name: "Kingston Fury Beast 32 GB", PriceCents: 8900, AvailableQty: 15},
+	}
+
+	t.Run("lists server-priced bundles and adds bundle to cart", func(t *testing.T) {
+		cat := &fakeCatalog{products: am5Products}
+		ca := &fakeCart{}
+		h := New(cat, ca, &fakeCheckout{}, verifier)
+		w := request(h, "GET", "/v1/bundles?sku=CPU-7600", "", "")
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"bundleTotalCents":45315`) {
+			t.Fatalf("bundles list: %d %s", w.Code, w.Body.String())
+		}
+		w = request(h, "POST", "/v1/bundles/BUNDLE-AM5-CORE/cart", "", "Bearer token")
+		if w.Code != 200 || ca.calls != 1 || w.Header().Get("Cache-Control") != "no-store" || !strings.Contains(w.Body.String(), `"totalCents":47700`) {
+			t.Fatalf("bundle add cart: %d %s calls=%d", w.Code, w.Body.String(), ca.calls)
+		}
+	})
+
+	t.Run("wishlists create, duplicate conflict, add item, and move in-stock to cart", func(t *testing.T) {
+		const id = "11111111-1111-4111-8111-111111111111"
+		wl := wishlistsapp.Wishlist{
+			ID: id, Name: "Setup oficina", Currency: "USD", TotalCents: 21900, InStockCount: 1,
+			CreatedAt: "2026-12-20T15:00:00Z",
+			Items:     []wishlistsapp.Item{{SKU: "CPU-7600", Name: "AMD Ryzen 5 7600", PriceCents: 21900, AvailableQty: 12}},
+		}
+		fw := &fakeWishlists{wl: wl, lists: []wishlistsapp.Wishlist{wl}, created: true}
+		ca := &fakeCart{}
+		h := New(&fakeCatalog{products: am5Products}, ca, &fakeCheckout{}, verifier, WithWishlists(fw))
+		if w := request(h, "POST", "/v1/wishlists", `{"name":"Setup oficina"}`, "Bearer token"); w.Code != 201 {
+			t.Fatalf("create: %d %s", w.Code, w.Body.String())
+		}
+		if w := request(h, "PUT", "/v1/wishlists/"+id+"/items/CPU-7600", "", "Bearer token"); w.Code != 201 {
+			t.Fatalf("add item: %d %s", w.Code, w.Body.String())
+		}
+		if w := request(h, "POST", "/v1/wishlists/"+id+"/cart", "", "Bearer token"); w.Code != 200 || ca.calls != 1 {
+			t.Fatalf("wishlist to cart: %d %s calls=%d", w.Code, w.Body.String(), ca.calls)
+		}
+		fw.err = wishlistsdomain.ErrDuplicateName
+		if w := request(h, "POST", "/v1/wishlists", `{"name":"setup oficina"}`, "Bearer token"); w.Code != 409 || w.Body.String() != `{"error":"duplicate_name"}`+"\n" {
+			t.Fatalf("duplicate: %d %s", w.Code, w.Body.String())
 		}
 	})
 }

@@ -271,6 +271,45 @@ func TestStorefrontAPI(t *testing.T) {
 		t.Fatalf("waitlist FIFO promotion: %s (%v)", promotedRes.body, err)
 	}
 	check("DELETE", "/v1/waitlist/GPU-4070", other, nil, 200)
+
+	// Server-priced bundles and authenticated saved wishlists with account isolation.
+	bundlesRes := check("GET", "/v1/bundles?sku=CPU-7600", "", nil, 200)
+	var bundlesBody struct {
+		Items []struct {
+			Code              string `json:"code"`
+			RegularTotalCents int64  `json:"regularTotalCents"`
+			BundleTotalCents  int64  `json:"bundleTotalCents"`
+			AllInStock        bool   `json:"allInStock"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(bundlesRes.body, &bundlesBody); err != nil || len(bundlesBody.Items) != 1 ||
+		bundlesBody.Items[0].Code != "BUNDLE-AM5-CORE" || bundlesBody.Items[0].RegularTotalCents != 47700 ||
+		bundlesBody.Items[0].BundleTotalCents != 45315 || !bundlesBody.Items[0].AllInStock {
+		t.Fatalf("unexpected bundles response: %s (%v)", bundlesRes.body, err)
+	}
+
+	check("GET", "/v1/wishlists", "", nil, 401)
+	createdWL := check("POST", "/v1/wishlists", buyer, map[string]string{"name": "Setup oficina"}, 201)
+	var wl struct {
+		ID         string `json:"id"`
+		Name       string `json:"name"`
+		TotalCents int64  `json:"totalCents"`
+	}
+	if err := json.Unmarshal(createdWL.body, &wl); err != nil || wl.ID == "" || wl.Name != "Setup oficina" {
+		t.Fatalf("create wishlist: %s (%v)", createdWL.body, err)
+	}
+	check("POST", "/v1/wishlists", buyer, map[string]string{"name": "setup oficina"}, 409)
+	check("PUT", "/v1/wishlists/"+wl.ID+"/items/AUD-CLOUD3", buyer, nil, 201)
+	check("PUT", "/v1/wishlists/"+wl.ID+"/items/AUD-CLOUD3", buyer, nil, 200)
+	check("PUT", "/v1/wishlists/"+wl.ID+"/items/KEY-K65", other, nil, 404)
+	check("DELETE", "/v1/wishlists/"+wl.ID, other, nil, 404)
+	wlCartRes := check("POST", "/v1/wishlists/"+wl.ID+"/cart", buyer, nil, 200)
+	var wlCart summary
+	if err := json.Unmarshal(wlCartRes.body, &wlCart); err != nil || wlCart.TotalCents != 14900 {
+		t.Fatalf("wishlist to cart: %s (%v)", wlCartRes.body, err)
+	}
+	check("PUT", "/v1/cart/AUD-CLOUD3", buyer, map[string]int{"quantity": 0}, 200)
+	check("DELETE", "/v1/wishlists/"+wl.ID, buyer, nil, 200)
 }
 
 func credential(t *testing.T, subject string) string {

@@ -21,11 +21,15 @@ import (
 
 	builderapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/builder/application"
 	builderdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/builder/domain"
+	bundlesapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/bundles/application"
+	bundlesdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/bundles/domain"
 	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
 	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
 	waitlistdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/domain"
+	wishlistsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/application"
+	wishlistsdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/domain"
 )
 
 type Catalog interface {
@@ -49,6 +53,14 @@ type Waitlist interface {
 	Get(context.Context, string, string) (waitlistapp.Subscription, error)
 	List(context.Context, string) ([]waitlistapp.Subscription, error)
 }
+type Wishlists interface {
+	Create(context.Context, string, string) (wishlistsapp.Wishlist, error)
+	Delete(context.Context, string, string) error
+	List(context.Context, string) ([]wishlistsapp.Wishlist, error)
+	Get(context.Context, string, string) (wishlistsapp.Wishlist, error)
+	AddItem(context.Context, string, string, string) (wishlistsapp.Wishlist, bool, error)
+	RemoveItem(context.Context, string, string, string) error
+}
 
 // Option configures optional storefront HTTP handler settings.
 type Option func(*handler)
@@ -69,14 +81,23 @@ func WithWaitlist(waitlist Waitlist) Option {
 	}
 }
 
+// WithWishlists attaches the saved-wishlist service to private wishlist routes.
+func WithWishlists(wishlists Wishlists) Option {
+	return func(h *handler) {
+		h.wishlists = wishlists
+	}
+}
+
 type handler struct {
-	catalog  Catalog
-	builder  *builderapp.Service
-	cart     Cart
-	checkout Checkout
-	waitlist Waitlist
-	verify   func(context.Context, string) (string, error)
-	logger   *slog.Logger
+	catalog   Catalog
+	builder   *builderapp.Service
+	bundles   *bundlesapp.Service
+	cart      Cart
+	checkout  Checkout
+	waitlist  Waitlist
+	wishlists Wishlists
+	verify    func(context.Context, string) (string, error)
+	logger    *slog.Logger
 }
 
 func New(
@@ -89,6 +110,7 @@ func New(
 	h := &handler{
 		catalog:  catalog,
 		builder:  builderapp.NewService(catalog),
+		bundles:  bundlesapp.NewService(catalog),
 		cart:     cart,
 		checkout: checkout,
 		verify:   verify,
@@ -124,15 +146,32 @@ func (h *handler) fail(w http.ResponseWriter, r *http.Request, status int, code 
 
 func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, orders.ErrInvalidRequest), errors.Is(err, builderdomain.ErrInvalidSlot), errors.Is(err, waitlistdomain.ErrInvalidRequest):
+	case errors.Is(err, orders.ErrInvalidRequest),
+		errors.Is(err, builderdomain.ErrInvalidSlot),
+		errors.Is(err, waitlistdomain.ErrInvalidRequest),
+		errors.Is(err, wishlistsdomain.ErrInvalidRequest),
+		errors.Is(err, bundlesdomain.ErrInvalidRequest):
 		h.fail(w, r, http.StatusBadRequest, "invalid_request")
-	case errors.Is(err, catalog.ErrNotFound), errors.Is(err, orders.ErrNotFound), errors.Is(err, waitlistdomain.ErrNotFound):
+	case errors.Is(err, catalog.ErrNotFound),
+		errors.Is(err, orders.ErrNotFound),
+		errors.Is(err, waitlistdomain.ErrNotFound),
+		errors.Is(err, wishlistsdomain.ErrNotFound),
+		errors.Is(err, bundlesdomain.ErrNotFound):
 		h.fail(w, r, http.StatusNotFound, "not_found")
 	case errors.Is(err, waitlistdomain.ErrAlreadyInStock):
 		h.fail(w, r, http.StatusConflict, "already_in_stock")
 	case errors.Is(err, waitlistdomain.ErrLimit):
 		h.fail(w, r, http.StatusConflict, "waitlist_limit")
-	case errors.Is(err, orders.ErrStaleCart), errors.Is(err, cart.ErrConflict), errors.Is(err, cart.ErrLimit), errors.Is(err, builderdomain.ErrOverflow):
+	case errors.Is(err, wishlistsdomain.ErrDuplicateName):
+		h.fail(w, r, http.StatusConflict, "duplicate_name")
+	case errors.Is(err, wishlistsdomain.ErrLimit):
+		h.fail(w, r, http.StatusConflict, "wishlist_limit")
+	case errors.Is(err, orders.ErrStaleCart),
+		errors.Is(err, cart.ErrConflict),
+		errors.Is(err, cart.ErrLimit),
+		errors.Is(err, builderdomain.ErrOverflow),
+		errors.Is(err, bundlesdomain.ErrOverflow),
+		errors.Is(err, wishlistsdomain.ErrNoInStockItems):
 		h.fail(w, r, http.StatusConflict, "stale_cart")
 	default:
 		h.logger.ErrorContext(r.Context(), "storefront request failed",
@@ -155,6 +194,10 @@ func routePattern(path string) string {
 		return "/v1/catalog/{sku}"
 	case path == "/v1/builder/evaluate":
 		return "/v1/builder/evaluate"
+	case path == "/v1/bundles":
+		return "/v1/bundles"
+	case strings.HasPrefix(path, "/v1/bundles/") && strings.HasSuffix(path, "/cart"):
+		return "/v1/bundles/{code}/cart"
 	case path == "/v1/cart":
 		return "/v1/cart"
 	case path == "/v1/cart/batch":
@@ -169,6 +212,14 @@ func routePattern(path string) string {
 		return "/v1/waitlist"
 	case strings.HasPrefix(path, "/v1/waitlist/"):
 		return "/v1/waitlist/{sku}"
+	case path == "/v1/wishlists":
+		return "/v1/wishlists"
+	case strings.HasPrefix(path, "/v1/wishlists/") && strings.Contains(path, "/items/"):
+		return "/v1/wishlists/{id}/items/{sku}"
+	case strings.HasPrefix(path, "/v1/wishlists/") && strings.HasSuffix(path, "/cart"):
+		return "/v1/wishlists/{id}/cart"
+	case strings.HasPrefix(path, "/v1/wishlists/"):
+		return "/v1/wishlists/{id}"
 	default:
 		return "/v1/unknown"
 	}
@@ -419,7 +470,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	private := path == "/v1/cart" || strings.HasPrefix(path, "/v1/cart/") ||
 		path == "/v1/orders" || strings.HasPrefix(path, "/v1/orders/") ||
-		path == "/v1/waitlist" || strings.HasPrefix(path, "/v1/waitlist/")
+		path == "/v1/waitlist" || strings.HasPrefix(path, "/v1/waitlist/") ||
+		path == "/v1/wishlists" || strings.HasPrefix(path, "/v1/wishlists/") ||
+		(strings.HasPrefix(path, "/v1/bundles/") && strings.HasSuffix(path, "/cart"))
 	owner := ""
 	if private {
 		w.Header().Set("Cache-Control", "no-store")
@@ -481,6 +534,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.send(w, r, 200, struct {
 			Items []catalog.Product `json:"items"`
 		}{Items: items})
+		return
+	}
+	if path == "/v1/bundles" && r.Method == http.MethodGet {
+		h.serveBundlesList(ctx, w, r)
 		return
 	}
 	if path == "/v1/builder/evaluate" && r.Method == http.MethodPost {
@@ -718,6 +775,248 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				Removed bool `json:"removed"`
 			}{Removed: true})
 			return
+		}
+	}
+	if strings.HasPrefix(path, "/v1/bundles/") && r.Method == http.MethodPost {
+		h.serveBundleAddToCart(ctx, w, r, owner)
+		return
+	}
+	if path == "/v1/wishlists" || strings.HasPrefix(path, "/v1/wishlists/") {
+		h.serveWishlists(ctx, w, r, owner)
+		return
+	}
+	h.fail(w, r, 404, "not_found")
+}
+
+func (h *handler) serveBundlesList(ctx context.Context, w http.ResponseWriter, r *http.Request) {
+	skuFilter := ""
+	if r.URL.RawQuery != "" {
+		if len(r.URL.RawQuery) > 128 {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		q, err := url.ParseQuery(r.URL.RawQuery)
+		if err != nil || len(q) != 1 {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		vals, ok := q["sku"]
+		if !ok || len(vals) != 1 || !orders.ValidSKU(vals[0]) {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		skuFilter = vals[0]
+	}
+	items, err := h.bundles.List(ctx, skuFilter)
+	if err != nil {
+		h.failure(w, r, err)
+		return
+	}
+	if items == nil {
+		items = []bundlesapp.Bundle{}
+	}
+	h.send(w, r, 200, struct {
+		Items []bundlesapp.Bundle `json:"items"`
+	}{Items: items})
+}
+
+func (h *handler) serveBundleAddToCart(ctx context.Context, w http.ResponseWriter, r *http.Request, owner string) {
+	rest, ok := strings.CutPrefix(r.URL.Path, "/v1/bundles/")
+	if !ok {
+		h.fail(w, r, 404, "not_found")
+		return
+	}
+	code, hasCart := strings.CutSuffix(rest, "/cart")
+	if !hasCart || !bundlesdomain.ValidCode(code) || !emptyBody(w, r) {
+		h.fail(w, r, 400, "invalid_request")
+		return
+	}
+	b, err := h.bundles.Get(ctx, code)
+	if err != nil {
+		h.failure(w, r, err)
+		return
+	}
+	if !b.AllInStock {
+		h.fail(w, r, http.StatusConflict, "stale_cart")
+		return
+	}
+	additions := make(map[string]int, len(b.Items))
+	for _, item := range b.Items {
+		additions[item.SKU] = 1
+	}
+	state, err := h.cart.Merge(ctx, owner, additions)
+	if err != nil {
+		h.failure(w, r, err)
+		return
+	}
+	h.cartResponse(w, r, state)
+}
+
+func (h *handler) serveWishlists(ctx context.Context, w http.ResponseWriter, r *http.Request, owner string) {
+	path := r.URL.Path
+	if path == "/v1/wishlists" {
+		switch r.Method {
+		case http.MethodGet:
+			if h.wishlists == nil {
+				h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			items, err := h.wishlists.List(ctx, owner)
+			if err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			if items == nil {
+				items = []wishlistsapp.Wishlist{}
+			}
+			h.send(w, r, 200, struct {
+				Items []wishlistsapp.Wishlist `json:"items"`
+			}{Items: items})
+			return
+		case http.MethodPost:
+			var body struct {
+				Name string `json:"name"`
+			}
+			if !decode(w, r, &body, "name") {
+				h.fail(w, r, 400, "invalid_request")
+				return
+			}
+			if _, err := wishlistsdomain.NormalizeName(body.Name); err != nil {
+				h.fail(w, r, 400, "invalid_request")
+				return
+			}
+			if h.wishlists == nil {
+				h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			wl, err := h.wishlists.Create(ctx, owner, body.Name)
+			if err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			h.send(w, r, http.StatusCreated, wl)
+			return
+		default:
+			h.fail(w, r, 404, "not_found")
+			return
+		}
+	}
+
+	rest, ok := strings.CutPrefix(path, "/v1/wishlists/")
+	if !ok {
+		h.fail(w, r, 404, "not_found")
+		return
+	}
+	parts := strings.Split(rest, "/")
+	switch len(parts) {
+	case 1:
+		id := parts[0]
+		if !wishlistsdomain.ValidID(id) {
+			h.fail(w, r, 404, "not_found")
+			return
+		}
+		if r.Method == http.MethodDelete {
+			if !emptyBody(w, r) {
+				h.fail(w, r, 400, "invalid_request")
+				return
+			}
+			if h.wishlists == nil {
+				h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			if err := h.wishlists.Delete(ctx, owner, id); err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			h.send(w, r, 200, struct {
+				Removed bool `json:"removed"`
+			}{Removed: true})
+			return
+		}
+	case 2:
+		id, action := parts[0], parts[1]
+		if action == "cart" && r.Method == http.MethodPost {
+			if !wishlistsdomain.ValidID(id) {
+				h.fail(w, r, 404, "not_found")
+				return
+			}
+			if !emptyBody(w, r) {
+				h.fail(w, r, 400, "invalid_request")
+				return
+			}
+			if h.wishlists == nil {
+				h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			wl, err := h.wishlists.Get(ctx, owner, id)
+			if err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			additions := make(map[string]int, len(wl.Items))
+			for _, item := range wl.Items {
+				if item.AvailableQty > 0 {
+					additions[item.SKU] = 1
+				}
+			}
+			if len(additions) == 0 {
+				h.failure(w, r, wishlistsdomain.ErrNoInStockItems)
+				return
+			}
+			state, err := h.cart.Merge(ctx, owner, additions)
+			if err != nil {
+				h.failure(w, r, err)
+				return
+			}
+			h.cartResponse(w, r, state)
+			return
+		}
+	case 3:
+		id, seg, sku := parts[0], parts[1], parts[2]
+		if seg == "items" {
+			if !wishlistsdomain.ValidID(id) || !orders.ValidSKU(sku) {
+				h.fail(w, r, 400, "invalid_request")
+				return
+			}
+			switch r.Method {
+			case http.MethodPut:
+				if !emptyBody(w, r) {
+					h.fail(w, r, 400, "invalid_request")
+					return
+				}
+				if h.wishlists == nil {
+					h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+					return
+				}
+				wl, created, err := h.wishlists.AddItem(ctx, owner, id, sku)
+				if err != nil {
+					h.failure(w, r, err)
+					return
+				}
+				status := http.StatusOK
+				if created {
+					status = http.StatusCreated
+				}
+				h.send(w, r, status, wl)
+				return
+			case http.MethodDelete:
+				if !emptyBody(w, r) {
+					h.fail(w, r, 400, "invalid_request")
+					return
+				}
+				if h.wishlists == nil {
+					h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+					return
+				}
+				if err := h.wishlists.RemoveItem(ctx, owner, id, sku); err != nil {
+					h.failure(w, r, err)
+					return
+				}
+				h.send(w, r, 200, struct {
+					Removed bool `json:"removed"`
+				}{Removed: true})
+				return
+			}
 		}
 	}
 	h.fail(w, r, 404, "not_found")

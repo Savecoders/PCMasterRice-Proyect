@@ -13,6 +13,8 @@ migration owner. Application startup does not run SQL; there are no destructive 
   to `catalog_products` with an index on `brand` for faceted storefront filtering and comparison.
 - `0005_restock_waitlist.up.sql` creates `restock_waitlist_entries` with partial unique
   `(sku, owner_id)` and FIFO `(sku, created_at, id)` indexes for authenticated restock notifications.
+- `0006_wishlists.up.sql` creates `wishlists` and `wishlist_items` for authenticated named
+  saved hardware lists with per-owner case-insensitive name uniqueness and SKU foreign keys.
 `outbox_events` stores unique event IDs and immutable validated envelope bytes.
 The pending partial index supports due-time polling and recoverable leases via
 `next_attempt_at`; `attempts` starts at zero and `published_at` is initially null.
