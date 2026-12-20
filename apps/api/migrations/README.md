@@ -11,6 +11,8 @@ migration owner. Application startup does not run SQL; there are no destructive 
   creates only `PAYMENT_PROCESSING`.
 - `0004_catalog_specs.up.sql` adds `brand` and structured `specs` (`jsonb` object) columns
   to `catalog_products` with an index on `brand` for faceted storefront filtering and comparison.
+- `0005_restock_waitlist.up.sql` creates `restock_waitlist_entries` with partial unique
+  `(sku, owner_id)` and FIFO `(sku, created_at, id)` indexes for authenticated restock notifications.
 `outbox_events` stores unique event IDs and immutable validated envelope bytes.
 The pending partial index supports due-time polling and recoverable leases via
 `next_attempt_at`; `attempts` starts at zero and `published_at` is initially null.
