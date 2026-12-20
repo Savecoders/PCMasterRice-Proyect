@@ -155,6 +155,68 @@ export const bundleListSchema = z.strictObject({
   items: z.array(bundleSchema),
 });
 
+export const shippingZoneSchema = z.enum([
+  'guayaquil_pickup',
+  'guayaquil_urban',
+  'quito_cuenca',
+  'national_other',
+]);
+
+export const shippingZoneRuleSchema = z.strictObject({
+  zone: shippingZoneSchema,
+  label: z.string(),
+  etaLabel: z.string(),
+  baseCostCents: cents,
+  pickup: z.boolean(),
+  freeAboveCents: cents,
+});
+
+export const shippingQuoteSchema = z.strictObject({
+  zone: shippingZoneSchema,
+  label: z.string(),
+  etaLabel: z.string(),
+  costCents: cents,
+  freeShippingApplied: z.boolean(),
+  freeAboveCents: cents,
+  warrantyMonths: z.number().int().positive(),
+  warrantySummary: z.string(),
+});
+
+export const shippingEstimateSchema = z.strictObject({
+  estimate: shippingQuoteSchema,
+  zones: z.array(shippingZoneRuleSchema).min(1),
+  currency: z.literal('USD'),
+});
+
+export const productReviewSchema = z.strictObject({
+  id: z.number().int().positive(),
+  rating: z.number().int().min(1).max(5),
+  title: z.string(),
+  body: z.string(),
+  authorLabel: z.string(),
+  verifiedPurchase: z.literal(true),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+export const productQuestionSchema = z.strictObject({
+  id: z.number().int().positive(),
+  question: z.string(),
+  answer: z.string().nullable(),
+  authorLabel: z.string(),
+  createdAt: z.iso.datetime({ offset: true }),
+  answeredAt: z.iso.datetime({ offset: true }).nullable(),
+});
+
+export const productCommunitySchema = z.strictObject({
+  sku: builderSkuSchema,
+  reviewCount: z.number().int().nonnegative(),
+  averageRating: z.number().min(1).max(5).nullable(),
+  viewerCanReview: z.boolean(),
+  viewerHasReviewed: z.boolean(),
+  reviews: z.array(productReviewSchema),
+  questions: z.array(productQuestionSchema),
+});
+
 const lineSchema = z.strictObject({
   sku: z.string(),
   name: z.string(),
@@ -204,6 +266,9 @@ export type WaitlistSubscription = z.infer<typeof waitlistSubscriptionSchema>;
 export type Wishlist = z.infer<typeof wishlistSchema>;
 export type WishlistItem = z.infer<typeof wishlistItemSchema>;
 export type Bundle = z.infer<typeof bundleSchema>;
+export type ShippingZone = z.infer<typeof shippingZoneSchema>;
+export type ShippingEstimate = z.infer<typeof shippingEstimateSchema>;
+export type ProductCommunity = z.infer<typeof productCommunitySchema>;
 
 export const builderSlotsMeta: ReadonlyArray<{
   slot: BuilderSlot;

@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { create } from "zustand";
 import { onCLS, onLCP, onINP, type Metric } from "web-vitals";
 import { Button } from "@usalyt/ui/button";
+import { CartDrawer } from "./cart-drawer";
+import { CommandSearch } from "./command-search";
 import { CartIcon, UserIcon } from "./icons";
 
 const useMenu = create<{ open: boolean; toggle: () => void; close: () => void }>(
@@ -69,6 +71,8 @@ export function Navigation() {
       </nav>
 
       <div className="col-start-3 flex items-center justify-end gap-2">
+        <CommandSearch />
+
         <div className="hidden items-center gap-2 md:flex">
           <Link
             href="/sign-in"
@@ -79,15 +83,7 @@ export function Navigation() {
             <UserIcon className="h-[17px] w-[17px]" />
             <span className="sr-only">Perfil y acceso</span>
           </Link>
-          <Link
-            href="/cart"
-            prefetch={false}
-            title="Carrito"
-            className="bento-cta inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-(--surface-bento-charcoal) text-(--surface-paper) no-underline hover:bg-foreground"
-          >
-            <CartIcon className="h-[17px] w-[17px]" />
-            <span className="sr-only">Carrito</span>
-          </Link>
+          <CartDrawer />
         </div>
 
         <Button

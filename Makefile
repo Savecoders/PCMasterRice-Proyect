@@ -125,7 +125,7 @@ test-e2e: ## Run isolated disposable Go + Playwright WCAG 2.2 AA integration sui
 	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" "$$1" >/dev/null; do kill -0 "$$2" || exit 1; sleep 0.25; done' _ "$$BETTER_AUTH_URL/sign-in" "$$web_pid"
 	export COMMERCE_TEST_HTTP_URL="$$COMMERCE_API_URL" STOREFRONT_TEST_URL="$$BETTER_AUTH_URL"
 	(cd "$$api" && go test -mod=readonly -race -count=1 -v -timeout=40s ./internal/storefrontflow)
-	(cd "$$web" && pnpm test storefront.spec.ts social-sign-in.spec.ts catalog-compare.spec.ts pc-builder.spec.ts waitlist.spec.ts wishlists-bundles.spec.ts)
+	(cd "$$web" && pnpm test storefront.spec.ts social-sign-in.spec.ts catalog-compare.spec.ts pc-builder.spec.ts waitlist.spec.ts wishlists-bundles.spec.ts conversion-ux.spec.ts)
 	kill "$$web_pid"; wait "$$web_pid" || true; web_pid=''
 	(cd "$$web" && unset COMMERCE_PG_URL COMMERCE_REDIS_URL && exec env STOREFRONT_TEST_FIXTURES=0 STOREFRONT_AUTH_DB="$$scratch/customer.sqlite" node scripts/next-with-auth.ts start --port "$$web_port") > "$$scratch/web.log" 2>&1 & web_pid=$$!
 	timeout 30 bash -c 'until curl --fail --silent --max-time 2 --noproxy "*" "$$1" >/dev/null; do kill -0 "$$2" || exit 1; sleep 0.25; done' _ "$$BETTER_AUTH_URL/sign-in" "$$web_pid"

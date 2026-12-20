@@ -8,9 +8,12 @@ import {
   bundleListSchema,
   cartSchema,
   money,
+  shippingEstimateSchema,
   type Bundle,
   type Cart,
+  type ShippingEstimate,
 } from "../../lib/contracts";
+import { ShippingEstimator } from "../shipping/shipping-estimator";
 import { ButtonLink } from "../shell/button-link";
 import { BundleShelf } from "../wishlists/components";
 import { CartForm, CheckoutForm } from "./forms";
@@ -81,12 +84,23 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
   }
 
   let suggestedBundles: Bundle[] = [];
+  let shippingEstimate: ShippingEstimate | null = null;
   if (!checkout) {
     try {
       const res = await api("/v1/bundles", bundleListSchema);
       suggestedBundles = res.items;
     } catch {
       suggestedBundles = [];
+    }
+    if (cart.items.length > 0) {
+      try {
+        shippingEstimate = await api(
+          `/v1/shipping/estimate?zone=guayaquil_pickup&subtotalCents=${cart.totalCents}`,
+          shippingEstimateSchema
+        );
+      } catch {
+        shippingEstimate = null;
+      }
     }
   }
 
@@ -123,7 +137,7 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
             <CartLines cart={cart} editable={!checkout} />
           </Card>
 
-          <aside>
+          <aside className="space-y-5">
             <Card
               variant="instrument"
               className="space-y-5 rounded-[20px] p-6 sm:p-7"
@@ -157,6 +171,13 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
                 </ButtonLink>
               )}
             </Card>
+
+            {!checkout && shippingEstimate && (
+              <ShippingEstimator
+                initialEstimate={shippingEstimate}
+                subtotalCents={cart.totalCents}
+              />
+            )}
           </aside>
         </div>
       )}

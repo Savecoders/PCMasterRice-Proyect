@@ -11,14 +11,20 @@ import {
   bundleListSchema,
   formatSpecLabel,
   money,
+  productCommunitySchema,
   productSchema,
+  shippingEstimateSchema,
   waitlistSubscriptionSchema,
   wishlistListSchema,
   type Bundle,
+  type ProductCommunity,
+  type ShippingEstimate,
   type WaitlistSubscription,
   type Wishlist,
 } from "../../lib/contracts";
 import { CartForm } from "../cart/forms";
+import { ProductCommunitySection } from "../reviews/community-section";
+import { ShippingEstimator } from "../shipping/shipping-estimator";
 import { ProductWaitlistPanel } from "../waitlist/waitlist-panel";
 import { BundleShelf, SaveToWishlistPanel } from "../wishlists/components";
 import { Availability, formatRestockDate } from "./catalog";
@@ -48,6 +54,16 @@ export async function ProductDetail({ sku }: { sku: string }) {
   let waitlistSubscription: WaitlistSubscription | null = null;
   let userWishlists: Wishlist[] = [];
   let relatedBundles: Bundle[] = [];
+  let shippingEstimate: ShippingEstimate | null = null;
+  let community: ProductCommunity = {
+    sku: product.sku,
+    reviewCount: 0,
+    averageRating: null,
+    viewerCanReview: false,
+    viewerHasReviewed: false,
+    reviews: [],
+    questions: [],
+  };
 
   try {
     const res = await api(
@@ -57,6 +73,25 @@ export async function ProductDetail({ sku }: { sku: string }) {
     relatedBundles = res.items;
   } catch {
     relatedBundles = [];
+  }
+
+  try {
+    shippingEstimate = await api(
+      `/v1/shipping/estimate?zone=guayaquil_pickup&subtotalCents=${product.priceCents}`,
+      shippingEstimateSchema
+    );
+  } catch {
+    shippingEstimate = null;
+  }
+
+  try {
+    community = await api(
+      `/v1/catalog/${encodeURIComponent(product.sku)}/community`,
+      productCommunitySchema,
+      subject ? { subject } : undefined
+    );
+  } catch {
+    // Keep empty verified community fallback when Go community endpoint is unavailable.
   }
 
   if (subject) {
@@ -212,6 +247,13 @@ export async function ProductDetail({ sku }: { sku: string }) {
             signedIn={Boolean(subject)}
           />
 
+          {shippingEstimate && (
+            <ShippingEstimator
+              initialEstimate={shippingEstimate}
+              subtotalCents={product.priceCents}
+            />
+          )}
+
           {product.alternatives.length > 0 && (
             <Card variant="subtle" className="rounded-[18px] p-5">
               <p className="m-0 font-mono text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
@@ -300,6 +342,11 @@ export async function ProductDetail({ sku }: { sku: string }) {
         bundles={relatedBundles}
         heading="Ahorra llevándolo en combo"
         nextPath={`/products/${encodeURIComponent(product.sku)}`}
+      />
+
+      <ProductCommunitySection
+        community={community}
+        signedIn={Boolean(subject)}
       />
     </div>
   );
