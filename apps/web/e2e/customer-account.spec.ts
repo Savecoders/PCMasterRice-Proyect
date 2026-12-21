@@ -21,13 +21,18 @@ test("registers and signs back in to the same customer cart", async ({ page }) =
   await page.getByLabel("Nombre", { exact: true }).fill("Cliente");
   await page.getByLabel("Correo electrónico", { exact: true }).fill(email);
   await page.getByLabel("Contraseña", { exact: true }).fill(password);
-  const registration = page.waitForResponse(response => new URL(response.url()).pathname === "/api/auth/sign-up/email");
+  const registration = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/auth/sign-up/email",
+  );
   await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
   const response = await registration;
   expect(response.ok()).toBe(true);
   await expect(page).toHaveURL(/\/products\/GPU-4060$/);
   const publicSession = await page.request.get("/api/auth/get-session");
-  expect(await publicSession.json()).toEqual({ session: { expiresAt: expect.any(String) }, user: { name: "Cliente" } });
+  expect(await publicSession.json()).toEqual({
+    session: { expiresAt: expect.any(String) },
+    user: { name: "Cliente" },
+  });
   await page.getByRole("button", { name: "Agregar al carrito" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Carrito actualizado." })).toBeVisible();
   await page.goto("/cart");
@@ -47,14 +52,24 @@ test("registers and signs back in to the same customer cart", async ({ page }) =
   await expect(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true }).first()).toBeVisible();
 });
 
-test("rejects invalid registration attempts without issuing a session", async ({ request, baseURL }) => {
-  const fields = { name: "Cliente", email: "customer@example.invalid", password: crypto.randomUUID() };
+test("rejects invalid registration attempts without issuing a session", async ({
+  request,
+  baseURL,
+}) => {
+  const fields = {
+    name: "Cliente",
+    email: "customer@example.invalid",
+    password: crypto.randomUUID(),
+  };
   for (const entry of [
     { origin: "http://outside.invalid", data: fields, status: 403 },
     { origin: baseURL!, data: { ...fields, email: "demo-shopper@example.invalid" }, status: 400 },
     { origin: baseURL!, data: { ...fields, callbackURL: "https://outside.invalid/" }, status: 400 },
   ]) {
-    const response = await request.post("/api/auth/sign-up/email", { data: entry.data, headers: { Origin: entry.origin } });
+    const response = await request.post("/api/auth/sign-up/email", {
+      data: entry.data,
+      headers: { Origin: entry.origin },
+    });
     expect(response.status()).toBe(entry.status);
     expect(response.headers()["set-cookie"]).toBeUndefined();
   }

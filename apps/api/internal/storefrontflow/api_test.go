@@ -93,11 +93,28 @@ func TestStorefrontAPI(t *testing.T) {
 	}
 	detail := check("GET", "/v1/catalog/GPU-4070", "", nil, 200)
 	var product struct {
-		RestockETA   *string  `json:"restockEta"`
-		Alternatives []string `json:"alternatives"`
+		Brand        string            `json:"brand"`
+		RestockETA   *string           `json:"restockEta"`
+		Alternatives []string          `json:"alternatives"`
+		Specs        map[string]string `json:"specs"`
 	}
-	if err := json.Unmarshal(detail.body, &product); err != nil || product.RestockETA == nil || len(product.Alternatives) != 1 || product.Alternatives[0] != "GPU-4060" {
-		t.Fatalf("expected ETA and alternative: %s (%v)", detail.body, err)
+	if err := json.Unmarshal(detail.body, &product); err != nil || product.Brand != "Gigabyte" || product.RestockETA == nil || len(product.Alternatives) != 1 || product.Alternatives[0] != "GPU-4060" || product.Specs["vram"] == "" {
+		t.Fatalf("expected ETA, brand, specs, and alternative: %s (%v)", detail.body, err)
+	}
+	faceted := check("GET", "/v1/catalog?brand=HyperX&sort=price_asc&minPrice=10000&maxPrice=20000", "", nil, 200)
+	var facetedRes struct {
+		Items  []struct{ SKU string } `json:"items"`
+		Brands []string               `json:"brands"`
+	}
+	if err := json.Unmarshal(faceted.body, &facetedRes); err != nil || len(facetedRes.Items) != 1 || facetedRes.Items[0].SKU != "AUD-CLOUD3" || len(facetedRes.Brands) < 5 {
+		t.Fatalf("catalog faceted filter: %s (%v)", faceted.body, err)
+	}
+	compared := check("GET", "/v1/catalog/compare?skus=GPU-4060,AUD-CLOUD3", "", nil, 200)
+	var compareRes struct {
+		Items []struct{ SKU string } `json:"items"`
+	}
+	if err := json.Unmarshal(compared.body, &compareRes); err != nil || len(compareRes.Items) != 2 || compareRes.Items[0].SKU != "GPU-4060" || compareRes.Items[1].SKU != "AUD-CLOUD3" {
+		t.Fatalf("catalog compare order: %s (%v)", compared.body, err)
 	}
 	check("GET", "/v1/cart", "", nil, 401)
 	check("PUT", "/v1/cart/GPU-4060", buyer, map[string]int{"quantity": 2, "priceCents": 1}, 400)
@@ -151,6 +168,179 @@ func TestStorefrontAPI(t *testing.T) {
 	check("GET", "/v1/orders/"+id, buyer, nil, 200)
 	check("GET", "/v1/orders/"+id, other, nil, 404)
 	assertEmpty(t, check("GET", "/v1/cart", buyer, nil, 200))
+
+	// Builder compatibility validation and atomic batch add-to-cart (isolated to demo-other).
+	badBuild := map[string]any{
+		"slots": map[string]string{
+			"cpu":         "CPU-7600",
+			"motherboard": "MB-B760M",
+			"ram":         "RAM-32G",
+			"gpu":         "GPU-4060",
+			"psu":         "PSU-450",
+		},
+	}
+	badEvalRes := check("POST", "/v1/builder/evaluate", "", badBuild, 200)
+	var badEval struct {
+		Compatible bool `json:"compatible"`
+		Issues     []struct {
+			Code         string                 `json:"code"`
+			Alternatives []struct{ SKU string } `json:"alternatives"`
+		} `json:"issues"`
+	}
+	if err := json.Unmarshal(badEvalRes.body, &badEval); err != nil || badEval.Compatible || len(badEval.Issues) < 3 {
+		t.Fatalf("expected incompatible build report: %s (%v)", badEvalRes.body, err)
+	}
+	check("POST", "/v1/cart/batch", other, badBuild, 409)
+	assertEmpty(t, check("GET", "/v1/cart", other, nil, 200))
+
+	goodBuild := map[string]any{
+		"slots": map[string]string{
+			"cpu":         "CPU-7600",
+			"motherboard": "MB-B650M",
+			"ram":         "RAM-32G",
+			"gpu":         "GPU-4060",
+			"storage":     "SSD-1TB",
+			"psu":         "PSU-650",
+			"case":        "CASE-4000D",
+		},
+	}
+	goodEvalRes := check("POST", "/v1/builder/evaluate", "", goodBuild, 200)
+	var goodEval struct {
+		Compatible          bool  `json:"compatible"`
+		CompleteCore        bool  `json:"completeCore"`
+		AllInStock          bool  `json:"allInStock"`
+		TotalCents          int64 `json:"totalCents"`
+		EstimatedWatts      int   `json:"estimatedWatts"`
+		RecommendedPSUWatts int   `json:"recommendedPsuWatts"`
+		SelectedPSUWatts    int   `json:"selectedPsuWatts"`
+	}
+	if err := json.Unmarshal(goodEvalRes.body, &goodEval); err != nil ||
+		!goodEval.Compatible || !goodEval.CompleteCore || !goodEval.AllInStock ||
+		goodEval.TotalCents != 109800 || goodEval.EstimatedWatts != 255 ||
+		goodEval.RecommendedPSUWatts != 550 || goodEval.SelectedPSUWatts != 650 {
+		t.Fatalf("unexpected valid build eval: %s (%v)", goodEvalRes.body, err)
+	}
+	firstBatch := check("POST", "/v1/cart/batch", other, goodBuild, 200)
+	var otherCart summary
+	if err := json.Unmarshal(firstBatch.body, &otherCart); err != nil || otherCart.TotalCents != 109800 || len(otherCart.Items) != 7 {
+		t.Fatalf("batch cart add: %s (%v)", firstBatch.body, err)
+	}
+	// Repeating the identical build add must be idempotent (same revision & quantities).
+	if secondBatch := check("POST", "/v1/cart/batch", other, goodBuild, 200); !bytes.Equal(firstBatch.body, secondBatch.body) {
+		t.Fatalf("batch cart not idempotent: %s vs %s", firstBatch.body, secondBatch.body)
+	}
+
+	// FIFO restock waitlist: reject in-stock SKU, enforce idempotency and multi-account FIFO order.
+	check("GET", "/v1/waitlist", "", nil, 401)
+	check("PUT", "/v1/waitlist/GPU-4060", buyer, nil, 409)
+	check("PUT", "/v1/waitlist/SKU-NOPE", buyer, nil, 404)
+	type waitlistSub struct {
+		SKU         string `json:"sku"`
+		Status      string `json:"status"`
+		Position    int    `json:"position"`
+		QueueLength int    `json:"queueLength"`
+		CreatedAt   string `json:"createdAt"`
+	}
+	sub1Res := check("PUT", "/v1/waitlist/GPU-4070", buyer, nil, 201)
+	var sub1 waitlistSub
+	if err := json.Unmarshal(sub1Res.body, &sub1); err != nil || sub1.SKU != "GPU-4070" || sub1.Status != "WAITING" || sub1.Position != 1 || sub1.QueueLength != 1 {
+		t.Fatalf("waitlist subscribe buyer: %s (%v)", sub1Res.body, err)
+	}
+	replayRes := check("PUT", "/v1/waitlist/GPU-4070", buyer, nil, 200)
+	var replay waitlistSub
+	if err := json.Unmarshal(replayRes.body, &replay); err != nil || replay.Position != 1 || replay.CreatedAt != sub1.CreatedAt {
+		t.Fatalf("waitlist idempotent replay drifted: %s vs %s", replayRes.body, sub1Res.body)
+	}
+	sub2Res := check("PUT", "/v1/waitlist/GPU-4070", other, nil, 201)
+	var sub2 waitlistSub
+	if err := json.Unmarshal(sub2Res.body, &sub2); err != nil || sub2.Position != 2 || sub2.QueueLength != 2 {
+		t.Fatalf("waitlist FIFO second buyer: %s (%v)", sub2Res.body, err)
+	}
+	listRes := check("GET", "/v1/waitlist", buyer, nil, 200)
+	var listBody struct {
+		Items []waitlistSub `json:"items"`
+	}
+	if err := json.Unmarshal(listRes.body, &listBody); err != nil || len(listBody.Items) != 1 || listBody.Items[0].Position != 1 || listBody.Items[0].QueueLength != 2 {
+		t.Fatalf("waitlist list buyer: %s (%v)", listRes.body, err)
+	}
+	check("DELETE", "/v1/waitlist/GPU-4070", buyer, nil, 200)
+	check("DELETE", "/v1/waitlist/GPU-4070", buyer, nil, 404)
+	promotedRes := check("GET", "/v1/waitlist/GPU-4070", other, nil, 200)
+	var promoted waitlistSub
+	if err := json.Unmarshal(promotedRes.body, &promoted); err != nil || promoted.Position != 1 || promoted.QueueLength != 1 {
+		t.Fatalf("waitlist FIFO promotion: %s (%v)", promotedRes.body, err)
+	}
+	check("DELETE", "/v1/waitlist/GPU-4070", other, nil, 200)
+
+	// Server-priced bundles and authenticated saved wishlists with account isolation.
+	bundlesRes := check("GET", "/v1/bundles?sku=CPU-7600", "", nil, 200)
+	var bundlesBody struct {
+		Items []struct {
+			Code              string `json:"code"`
+			RegularTotalCents int64  `json:"regularTotalCents"`
+			BundleTotalCents  int64  `json:"bundleTotalCents"`
+			AllInStock        bool   `json:"allInStock"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(bundlesRes.body, &bundlesBody); err != nil || len(bundlesBody.Items) != 1 ||
+		bundlesBody.Items[0].Code != "BUNDLE-AM5-CORE" || bundlesBody.Items[0].RegularTotalCents != 47700 ||
+		bundlesBody.Items[0].BundleTotalCents != 45315 || !bundlesBody.Items[0].AllInStock {
+		t.Fatalf("unexpected bundles response: %s (%v)", bundlesRes.body, err)
+	}
+
+	check("GET", "/v1/wishlists", "", nil, 401)
+	createdWL := check("POST", "/v1/wishlists", buyer, map[string]string{"name": "Setup oficina"}, 201)
+	var wl struct {
+		ID         string `json:"id"`
+		Name       string `json:"name"`
+		TotalCents int64  `json:"totalCents"`
+	}
+	if err := json.Unmarshal(createdWL.body, &wl); err != nil || wl.ID == "" || wl.Name != "Setup oficina" {
+		t.Fatalf("create wishlist: %s (%v)", createdWL.body, err)
+	}
+	check("POST", "/v1/wishlists", buyer, map[string]string{"name": "setup oficina"}, 409)
+	check("PUT", "/v1/wishlists/"+wl.ID+"/items/AUD-CLOUD3", buyer, nil, 201)
+	check("PUT", "/v1/wishlists/"+wl.ID+"/items/AUD-CLOUD3", buyer, nil, 200)
+	check("PUT", "/v1/wishlists/"+wl.ID+"/items/KEY-K65", other, nil, 404)
+	check("DELETE", "/v1/wishlists/"+wl.ID, other, nil, 404)
+	wlCartRes := check("POST", "/v1/wishlists/"+wl.ID+"/cart", buyer, nil, 200)
+	var wlCart summary
+	if err := json.Unmarshal(wlCartRes.body, &wlCart); err != nil || wlCart.TotalCents != 14900 {
+		t.Fatalf("wishlist to cart: %s (%v)", wlCartRes.body, err)
+	}
+	check("PUT", "/v1/cart/AUD-CLOUD3", buyer, map[string]int{"quantity": 0}, 200)
+	check("DELETE", "/v1/wishlists/"+wl.ID, buyer, nil, 200)
+
+	// Ecuador shipping/warranty estimator and verified-buyer reviews (CONFIRMED orders only).
+	shipRes := check("GET", "/v1/shipping/estimate?zone=guayaquil_urban&subtotalCents=14900", "", nil, 200)
+	var shipBody struct {
+		Estimate struct {
+			CostCents      int64 `json:"costCents"`
+			WarrantyMonths int   `json:"warrantyMonths"`
+		} `json:"estimate"`
+	}
+	if err := json.Unmarshal(shipRes.body, &shipBody); err != nil || shipBody.Estimate.CostCents != 400 || shipBody.Estimate.WarrantyMonths != 12 {
+		t.Fatalf("shipping estimate: %s (%v)", shipRes.body, err)
+	}
+
+	// Zero seeded reviews; buyer has CONFIRMED order for RAM-32G, NOT for GPU-4060; other has none.
+	commEmpty := check("GET", "/v1/catalog/RAM-32G/community", buyer, nil, 200)
+	var comm struct {
+		ReviewCount       int  `json:"reviewCount"`
+		ViewerCanReview   bool `json:"viewerCanReview"`
+		ViewerHasReviewed bool `json:"viewerHasReviewed"`
+	}
+	if err := json.Unmarshal(commEmpty.body, &comm); err != nil || comm.ReviewCount != 0 || !comm.ViewerCanReview || comm.ViewerHasReviewed {
+		t.Fatalf("expected empty verified eligibility for demo-shopper on RAM-32G: %s (%v)", commEmpty.body, err)
+	}
+	check("POST", "/v1/catalog/GPU-4060/reviews", buyer, map[string]any{"rating": 5, "title": "No comprada", "body": "Debe rechazarse"}, 403)
+	check("POST", "/v1/catalog/RAM-32G/reviews", other, map[string]any{"rating": 5, "title": "Ajeno", "body": "Debe rechazarse"}, 403)
+	check("POST", "/v1/catalog/RAM-32G/reviews", buyer, map[string]any{"rating": 5, "title": "Estable con EXPO", "body": "Arrancó a 5600 MT/s con perfil EXPO sin ajustes extra."}, 201)
+	check("POST", "/v1/catalog/RAM-32G/reviews", buyer, map[string]any{"rating": 4, "title": "Duplicada", "body": "Debe rechazarse"}, 409)
+	check("DELETE", "/v1/catalog/RAM-32G/reviews", other, nil, 404)
+	check("DELETE", "/v1/catalog/RAM-32G/reviews", buyer, nil, 200)
+	check("DELETE", "/v1/catalog/RAM-32G/reviews", buyer, nil, 404)
+	check("POST", "/v1/catalog/GPU-4060/questions", other, map[string]any{"question": "¿Incluye adaptador de corriente PCIe?"}, 201)
 }
 
 func credential(t *testing.T, subject string) string {

@@ -58,7 +58,7 @@ export function SignIn({
   const registering = intent === "register";
   const returnTo = authReturnPath(next);
   const enabledSet = new Set<SocialProvider>(enabledProviders);
-  const allSocialEnabled = socialProviders.every(provider => enabledSet.has(provider));
+  const allSocialEnabled = socialProviders.every((provider) => enabledSet.has(provider));
   const title = signedIn ? "Tu cuenta" : registering ? "Crear cuenta" : "Iniciar sesión";
 
   async function submitEmail(event: FormEvent<HTMLFormElement>) {
@@ -276,7 +276,7 @@ export function SignIn({
                       id="account-remember"
                       name="remember"
                       checked={remember}
-                      onCheckedChange={checked => setRemember(Boolean(checked))}
+                      onCheckedChange={(checked) => setRemember(Boolean(checked))}
                       className="border-[#5c5b55] bg-(--surface-paper) data-[checked]:border-[#141415] data-[checked]:bg-[#141415] data-[checked]:text-white"
                     />
                     <Label
@@ -352,7 +352,7 @@ export function SignIn({
                     {registering ? "Registro con redes sociales" : "Ingreso con redes sociales"}
                   </legend>
                   <div className="flex items-center gap-3.5">
-                    {socialProviders.map(provider => {
+                    {socialProviders.map((provider) => {
                       const isEnabled = enabledSet.has(provider);
                       const actionLabel = `${registering ? "Crear cuenta con" : "Continuar con"} ${providerMeta[provider].label}`;
                       return (
@@ -385,7 +385,8 @@ export function SignIn({
 
                 {!allSocialEnabled && (
                   <p id="social-auth-status" className="m-0 text-xs leading-relaxed text-[#4a4945]">
-                    Acceso con Google, LinkedIn y Facebook disponible al configurar credenciales OAuth locales.
+                    Acceso con Google, LinkedIn y Facebook disponible al configurar credenciales
+                    OAuth locales.
                   </p>
                 )}
               </div>
@@ -413,18 +414,39 @@ export function SignIn({
             className="pointer-events-none absolute inset-0 h-full w-full"
           >
             <defs>
-              <linearGradient id="pcm-beam-main" x1="600" y1="0" x2="240" y2="380" gradientUnits="userSpaceOnUse">
+              <linearGradient
+                id="pcm-beam-main"
+                x1="600"
+                y1="0"
+                x2="240"
+                y2="380"
+                gradientUnits="userSpaceOnUse"
+              >
                 <stop offset="0%" stopColor="#5d5d5f" stopOpacity="0.45" />
                 <stop offset="55%" stopColor="#272729" stopOpacity="0.18" />
                 <stop offset="100%" stopColor="#0b0b0d" stopOpacity="0" />
               </linearGradient>
-              <linearGradient id="pcm-beam-hairline" x1="600" y1="420" x2="430" y2="610" gradientUnits="userSpaceOnUse">
+              <linearGradient
+                id="pcm-beam-hairline"
+                x1="600"
+                y1="420"
+                x2="430"
+                y2="610"
+                gradientUnits="userSpaceOnUse"
+              >
                 <stop offset="0%" stopColor="#5d5d5f" stopOpacity="0.5" />
                 <stop offset="100%" stopColor="#0b0b0d" stopOpacity="0" />
               </linearGradient>
             </defs>
             <polygon points="560,0 600,0 600,48 280,390 250,362" fill="url(#pcm-beam-main)" />
-            <line x1="600" y1="428" x2="452" y2="590" stroke="url(#pcm-beam-hairline)" strokeWidth="1.25" />
+            <line
+              x1="600"
+              y1="428"
+              x2="452"
+              y2="590"
+              stroke="url(#pcm-beam-hairline)"
+              strokeWidth="1.25"
+            />
           </svg>
 
           <div className="relative z-10 flex flex-1 items-center justify-center py-4">
@@ -437,8 +459,8 @@ export function SignIn({
                 {registering ? "Tu próximo equipo, a tu ritmo." : "Bienvenido a PcMasterPiece"}
               </h2>
               <p className="m-0 max-w-[44ch] text-sm leading-relaxed text-[#c9c7bf]">
-                Hardware de precisión y ensamblaje en Guayaquil con stock verificado en tiempo real y
-                precios en USD calculados directamente en servidor.
+                Hardware de precisión y ensamblaje en Guayaquil con stock verificado en tiempo real
+                y precios en USD calculados directamente en servidor.
               </p>
               <p className="m-0 text-sm font-medium text-[#e7e5df]">
                 Carrito persistente y seguimiento transparente de cada pedido.
@@ -466,12 +488,12 @@ export function SignIn({
 
                 <div className="flex items-end justify-between gap-4">
                   <p className="m-0 max-w-[28ch] text-xs leading-relaxed text-[#cfcdc5]">
-                    Revisa disponibilidad por SKU, fechas estimadas de reposición y el estado exacto de
-                    tu compra desde un solo lugar.
+                    Revisa disponibilidad por SKU, fechas estimadas de reposición y el estado exacto
+                    de tu compra desde un solo lugar.
                   </p>
 
                   <div className="flex shrink-0 items-center -space-x-2">
-                    {showcaseThumbs.map(item => (
+                    {showcaseThumbs.map((item) => (
                       <span
                         key={item.src}
                         className="relative inline-block size-8 overflow-hidden rounded-full ring-2 ring-[#272729]"

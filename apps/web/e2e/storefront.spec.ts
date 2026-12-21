@@ -11,10 +11,19 @@ async function scanWcag(page: Page, screen: string) {
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
-  expect.soft(result.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })), screen).toEqual([]);
+  expect
+    .soft(
+      result.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
+      screen,
+    )
+    .toEqual([]);
 }
 
-test("browses Go data, persists the cart, creates an unpaid order and isolates accounts", async ({ page, browser, baseURL }) => {
+test("browses Go data, persists the cart, creates an unpaid order and isolates accounts", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
   const browserErrors: string[] = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   page.on("console", (msg) => {
@@ -23,8 +32,15 @@ test("browses Go data, persists the cart, creates an unpaid order and isolates a
     }
   });
   await page.goto("/");
-  await page.getByRole("link", { name: /ASUS Dual GeForce RTX 4060/i }).or(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true })).first().waitFor();
-  const search = page.getByRole("searchbox").or(page.getByRole("textbox", { name: /buscar/i })).first();
+  await page
+    .getByRole("link", { name: /ASUS Dual GeForce RTX 4060/i })
+    .or(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true }))
+    .first()
+    .waitFor();
+  const search = page
+    .getByRole("searchbox")
+    .or(page.getByRole("textbox", { name: /buscar/i }))
+    .first();
   await search.fill("Ryzen");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await expect(page).toHaveURL(/q=Ryzen/);
@@ -32,8 +48,15 @@ test("browses Go data, persists the cart, creates an unpaid order and isolates a
   await expect(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true })).toHaveCount(0);
   await page.goto("/products/GPU-4070");
   await expect(page.getByRole("heading", { name: /Gigabyte GeForce RTX 4070/i })).toBeVisible();
-  await expect(page.locator("main").getByText(/reposición/i).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: /GPU-4060|ASUS Dual GeForce RTX 4060/i }).first()).toHaveAttribute("href", /\/products\/GPU-4060/);
+  await expect(
+    page
+      .locator("main")
+      .getByText(/reposición/i)
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /GPU-4060|ASUS Dual GeForce RTX 4060/i }).first(),
+  ).toHaveAttribute("href", /\/products\/GPU-4060/);
 
   await signIn(page, "demo-shopper", process.env.COMMERCE_DEMO_BUYER_PASSWORD);
   await page.goto("/products/GPU-4060");
@@ -51,13 +74,17 @@ test("browses Go data, persists the cart, creates an unpaid order and isolates a
   await placeOrder.click();
   await expect(page).toHaveURL(/\/orders\/[\da-f-]+$/);
   const created = new URL(page.url()).pathname;
-  await expect(page.getByText(/procesando.*pago|pago.*pendiente|pago en proceso/i).first()).toBeVisible();
+  await expect(
+    page.getByText(/procesando.*pago|pago.*pendiente|pago en proceso/i).first(),
+  ).toBeVisible();
   await page.reload();
   await expect(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true }).first()).toBeVisible();
   await page.goto(paidOrder);
   await expect(page.getByRole("heading", { name: "Seguimiento de pedido" })).toBeVisible();
   await expect(page.getByText("Pagado · pendiente de preparación", { exact: true })).toBeVisible();
-  await expect(page.getByText("El pago está registrado; la preparación sigue pendiente.", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("El pago está registrado; la preparación sigue pendiente.", { exact: true }),
+  ).toBeVisible();
   await scanWcag(page, "Paid order tracking");
   await page.goto(confirmedOrder);
   await expect(page.getByText(/confirmado/i).first()).toBeVisible();
@@ -75,7 +102,9 @@ test("browses Go data, persists the cart, creates an unpaid order and isolates a
     expect(session.status()).toBe(200);
     expect(session.headers()["cache-control"]).toContain("no-store");
     const publicSession = await session.text();
-    expect(/"(?:token|accessToken|apiCredential|signingSecret)"\s*:/.test(publicSession)).toBe(false);
+    expect(/"(?:token|accessToken|apiCredential|signingSecret)"\s*:/.test(publicSession)).toBe(
+      false,
+    );
   } finally {
     await isolated.close();
   }
@@ -84,7 +113,11 @@ test("browses Go data, persists the cart, creates an unpaid order and isolates a
 
 test("rejects public enrollment and revokes local demo sessions on sign-out", async ({ page }) => {
   const enrollment = await page.request.post("/api/auth/sign-up/email", {
-    data: { name: "Test", email: "not-enrolled@example.invalid", password: "not-used-for-a-demo-account" },
+    data: {
+      name: "Test",
+      email: "not-enrolled@example.invalid",
+      password: "not-used-for-a-demo-account",
+    },
   });
   expect(enrollment.status()).toBe(404);
   expect(await enrollment.json()).toEqual({ error: "not_found" });
@@ -92,7 +125,11 @@ test("rejects public enrollment and revokes local demo sessions on sign-out", as
 
   await page.goto("/cart");
   await expect(page).toHaveURL(/\/sign-in\/?(?:\?|$)/);
-  const denied = await requestFixtureSignIn(page, "demo-shopper", "not-the-configured-demo-password");
+  const denied = await requestFixtureSignIn(
+    page,
+    "demo-shopper",
+    "not-the-configured-demo-password",
+  );
   expect(denied.status()).toBe(401);
   expect(denied.headers()["set-cookie"]).toBeUndefined();
   await page.goto("/cart");
@@ -104,10 +141,12 @@ test("rejects public enrollment and revokes local demo sessions on sign-out", as
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
   const sessionPath = "/api/auth/get-session";
-  await expect.poll(async () => {
-    const response = await page.request.get(sessionPath);
-    return response.ok() && (await response.json()) === null;
-  }).toBe(true);
+  await expect
+    .poll(async () => {
+      const response = await page.request.get(sessionPath);
+      return response.ok() && (await response.json()) === null;
+    })
+    .toBe(true);
   await page.goto("/cart");
   await expect(page).toHaveURL(/\/sign-in\/?(?:\?|$)/);
 });
@@ -117,21 +156,34 @@ test("catalog reflows on a narrow viewport and passes automated WCAG checks", as
   await page.goto("/");
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("button", { name: "Buscar", exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBeTruthy();
   await scanWcag(page, "Narrow catalog");
   const menu = page.getByRole("button", { name: "Menú" });
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");
-  const metrics = await page.waitForFunction(() => {
-    const { vitalLCP, vitalCLS, vitalINP } = document.documentElement.dataset;
-    const lcpMs = Number(vitalLCP || NaN);
-    const cls = Number(vitalCLS || NaN);
-    const inpMs = Number(vitalINP || NaN);
-    return Number.isFinite(lcpMs) && lcpMs > 0 &&
-      Number.isFinite(cls) && cls >= 0 && Number.isFinite(inpMs) && inpMs >= 0
-      ? { lcpMs, cls, inpMs }
-      : null;
-  }, undefined, { timeout: 10_000 });
-  console.log("Local catalog vitals (Chromium, 390x844, menu click):", JSON.stringify(await metrics.jsonValue()));
+  const metrics = await page.waitForFunction(
+    () => {
+      const { vitalLCP, vitalCLS, vitalINP } = document.documentElement.dataset;
+      const lcpMs = Number(vitalLCP || NaN);
+      const cls = Number(vitalCLS || NaN);
+      const inpMs = Number(vitalINP || NaN);
+      return Number.isFinite(lcpMs) &&
+        lcpMs > 0 &&
+        Number.isFinite(cls) &&
+        cls >= 0 &&
+        Number.isFinite(inpMs) &&
+        inpMs >= 0
+        ? { lcpMs, cls, inpMs }
+        : null;
+    },
+    undefined,
+    { timeout: 10_000 },
+  );
+  console.log(
+    "Local catalog vitals (Chromium, 390x844, menu click):",
+    JSON.stringify(await metrics.jsonValue()),
+  );
   await metrics.dispose();
 });

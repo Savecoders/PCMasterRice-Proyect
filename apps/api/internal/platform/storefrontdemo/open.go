@@ -20,8 +20,17 @@ import (
 	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/infrastructure/postgres"
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
 	orderstore "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/infrastructure/postgres"
+	paymentsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/payments/application"
+	paymentspg "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/payments/infrastructure/postgres"
+	stripeadapter "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/payments/infrastructure/stripe"
 	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/storefrontauth"
 	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/platform/storefronthttp"
+	reviewsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/application"
+	reviewspg "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/infrastructure/postgres"
+	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
+	waitlistpg "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/infrastructure/postgres"
+	wishlistsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/application"
+	wishlistspg "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/infrastructure/postgres"
 )
 
 // Open returns nil routes in the default health-only mode. The demo mode
@@ -49,8 +58,9 @@ func Open(ctx context.Context, bind string, logger *slog.Logger) (http.Handler, 
 	}
 
 	pgURL, redisURL := os.Getenv("COMMERCE_PG_URL"), os.Getenv("COMMERCE_REDIS_URL")
-	if !localURL(pgURL, "postgres", "/storefront_demo", "sslmode=disable") {
-		return nil, nil, errors.New("COMMERCE_PG_URL must point to the local storefront_demo database")
+	if !localURL(pgURL, "postgres", "/storefront_demo", "sslmode=disable") &&
+		!localURL(pgURL, "postgres", "/ecommerce_db", "sslmode=disable") {
+		return nil, nil, errors.New("COMMERCE_PG_URL must point to the local storefront_demo or ecommerce_db database")
 	}
 	if !localURL(redisURL, "redis", "/0", "") {
 		return nil, nil, errors.New("COMMERCE_REDIS_URL must point to a local authenticated Redis instance")
@@ -93,7 +103,42 @@ func Open(ctx context.Context, bind string, logger *slog.Logger) (http.Handler, 
 
 	carts := redisstore.New(cache)
 	checkout := orders.NewCheckout(orderstore.NewCheckoutStore(pool), carts, orders.WithCheckoutLogger(logger))
-	return storefronthttp.New(catalog.New(pool), carts, checkout, verifier.Verify, storefronthttp.WithLogger(logger)), closeStores, nil
+	waitlists := waitlistapp.NewService(waitlistpg.New(pool))
+	wishlists := wishlistsapp.NewService(wishlistspg.New(pool))
+	reviews := reviewsapp.NewService(reviewspg.New(pool))
+	opts := []storefronthttp.Option{
+		storefronthttp.WithLogger(logger),
+		storefronthttp.WithWaitlist(waitlists),
+		storefronthttp.WithWishlists(wishlists),
+		storefronthttp.WithReviews(reviews),
+	}
+	if whSecret := os.Getenv("STRIPE_WEBHOOK_SECRET"); len(whSecret) >= 24 {
+		base := os.Getenv("BETTER_AUTH_URL")
+		if base == "" {
+			base = "http://127.0.0.1:3000"
+		}
+		var gw paymentsapp.Gateway
+		if stripeKey := os.Getenv("STRIPE_SECRET_KEY"); stripeKey != "" {
+			gw = stripeadapter.NewHTTPAdapter(stripeKey)
+		} else {
+			gw = stripeadapter.NewSandboxAdapter(base)
+		}
+		opts = append(opts, storefronthttp.WithPayments(
+			paymentsapp.NewService(
+				paymentspg.New(pool),
+				gw,
+				whSecret,
+				paymentsapp.WithAllowedOrigin(base),
+			),
+		))
+	}
+	return storefronthttp.New(
+		catalog.New(pool),
+		carts,
+		checkout,
+		verifier.Verify,
+		opts...,
+	), closeStores, nil
 }
 
 func localURL(raw, scheme, path, query string) bool {

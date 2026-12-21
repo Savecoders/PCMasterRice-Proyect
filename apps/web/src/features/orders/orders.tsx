@@ -1,29 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Badge } from "@usalyt/ui/badge";
 import { Card } from "@usalyt/ui/card";
 import { Separator } from "@usalyt/ui/separator";
 import { api, CommerceError, errorMessage } from "../../lib/api";
 import { requireSubject } from "../../lib/auth";
-import {
-  money,
-  orderSchema,
-  statusLabels,
-  type Order,
-} from "../../lib/contracts";
+import { money, orderSchema, statusLabels, type Order } from "../../lib/contracts";
+import { AlertHeading } from "../shell/alert-heading";
 import { ButtonLink } from "../shell/button-link";
 import { RefreshOrders } from "./refresh";
 
 const explanation: Record<Order["status"], string> = {
-  PAYMENT_PROCESSING:
-    "El pedido se ha creado. Este entorno no procesa pagos reales.",
-  PAID_PENDING_FULFILLMENT:
-    "El pago está registrado; la preparación sigue pendiente.",
+  PAYMENT_PROCESSING: "El pedido se ha creado. Este entorno no procesa pagos reales.",
+  PAID_PENDING_FULFILLMENT: "El pago está registrado; la preparación sigue pendiente.",
   CONFIRMED: "El pedido está confirmado.",
-  OUT_OF_STOCK_COMPENSATED:
-    "No hay stock. El pedido figura como compensado.",
+  OUT_OF_STOCK_COMPENSATED: "No hay stock. El pedido figura como compensado.",
 };
 
 const statusBadgeVariant: Record<
@@ -45,10 +38,7 @@ const statusStepIndex: Record<Order["status"], number> = {
 
 function OrderProgress({ status }: { status: Order["status"] }) {
   const current = statusStepIndex[status];
-  const finalLabel =
-    status === "OUT_OF_STOCK_COMPENSATED"
-      ? "Compensado sin stock"
-      : "Confirmado";
+  const finalLabel = status === "OUT_OF_STOCK_COMPENSATED" ? "Compensado sin stock" : "Confirmado";
   const steps = ["Pago en proceso", "Pendiente de preparación", finalLabel];
 
   return (
@@ -58,8 +48,7 @@ function OrderProgress({ status }: { status: Order["status"] }) {
     >
       {steps.map((label, index) => {
         const reached = index <= current;
-        const compensated =
-          index === 2 && status === "OUT_OF_STOCK_COMPENSATED";
+        const compensated = index === 2 && status === "OUT_OF_STOCK_COMPENSATED";
         return (
           <li
             key={label}
@@ -81,6 +70,7 @@ function OrderProgress({ status }: { status: Order["status"] }) {
 
 export async function Orders({ id }: { id?: string }) {
   const subject = await requireSubject(id ? `/orders/${encodeURIComponent(id)}` : "/orders");
+  const liveCheckout = process.env.STRIPE_CHECKOUT_ENABLED === "1";
   let orders: Order[];
   try {
     orders = id
@@ -92,7 +82,7 @@ export async function Orders({ id }: { id?: string }) {
     }
     return (
       <Alert variant="destructive" role="alert">
-        <AlertTitle>No pudimos consultar tus pedidos</AlertTitle>
+        <AlertHeading>No pudimos consultar tus pedidos</AlertHeading>
         <AlertDescription>{errorMessage(error)}</AlertDescription>
       </Alert>
     );
@@ -109,22 +99,40 @@ export async function Orders({ id }: { id?: string }) {
             {id ? "Seguimiento de pedido" : "Mis pedidos"}
           </h1>
           <p className="m-0 text-sm text-muted-foreground">
-            Estados informados por Go. Los datos de demostración no acreditan
-            cobros reales.
+            {liveCheckout
+              ? "Estados sincronizados en tiempo real con Go y el ERP Tecnosmart."
+              : "Estados informados por Go. Los datos de demostración no acreditan cobros reales."}
           </p>
         </div>
 
-        <RefreshOrders />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ButtonLink
+            href="/wishlists"
+            prefetch={false}
+            variant="outline"
+            size="sm"
+            className="rounded-full font-mono text-xs uppercase"
+          >
+            Mis listas
+          </ButtonLink>
+          <ButtonLink
+            href="/waitlist"
+            prefetch={false}
+            variant="outline"
+            size="sm"
+            className="rounded-full font-mono text-xs uppercase"
+          >
+            Lista de espera
+          </ButtonLink>
+          <RefreshOrders />
+        </div>
       </div>
 
       {orders.length === 0 ? (
         <div className="rounded-[20px] border border-dashed border-hairline-strong bg-card px-6 py-16 text-center">
-          <h2 className="m-0 text-xl font-semibold text-foreground">
-            Aún no tienes pedidos
-          </h2>
+          <h2 className="m-0 text-xl font-semibold text-foreground">Aún no tienes pedidos</h2>
           <p className="mx-auto mt-2 mb-6 max-w-md text-sm text-muted-foreground">
-            Cuando crees un pedido de prueba desde el carrito podrás seguir sus
-            estados aquí.
+            Cuando crees un pedido de prueba desde el carrito podrás seguir sus estados aquí.
           </p>
           <ButtonLink href="/" variant="pill" size="lg">
             Explorar catálogo
@@ -143,13 +151,15 @@ export async function Orders({ id }: { id?: string }) {
                     <h2 className="m-0 font-mono text-sm font-semibold break-all text-foreground sm:text-base">
                       <Link
                         href={`/orders/${encodeURIComponent(order.id)}`}
-                        className="text-foreground no-underline hover:text-primary"
+                        className="inline-flex min-h-7 items-center text-foreground no-underline hover:text-primary"
                       >
                         Pedido {order.id}
                       </Link>
                     </h2>
                     <output className="block text-sm text-muted-foreground">
-                      {explanation[order.status]}
+                      {liveCheckout && order.status === "PAYMENT_PROCESSING"
+                        ? "El pedido fue creado y espera la confirmación del pago en Stripe."
+                        : explanation[order.status]}
                     </output>
                   </div>
 
@@ -169,15 +179,51 @@ export async function Orders({ id }: { id?: string }) {
                           key={item.sku}
                           className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                         >
-                          <span className="font-medium text-foreground">
-                            {item.name}
-                          </span>
+                          <span className="font-medium text-foreground">{item.name}</span>
                           <span className="font-mono text-xs text-muted-foreground tabular-nums">
                             {item.quantity} × {money(item.unitPriceCents)}
                           </span>
                         </li>
                       ))}
                     </ul>
+
+                    {order.status === "CONFIRMED" && order.items.length > 0 && (
+                      <section
+                        aria-label="Garantía directa y soporte RMA"
+                        className="space-y-3 rounded-2xl border border-border bg-secondary/45 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="m-0 text-sm font-semibold text-foreground">
+                            Garantía directa y referencia RMA (12 meses)
+                          </h3>
+                          <Badge variant="pulse-green" className="font-mono text-[11px]">
+                            Cobertura activa
+                          </Badge>
+                        </div>
+                        <p className="m-0 text-xs text-muted-foreground">
+                          Presenta esta referencia en nuestro taller de Guayaquil o al coordinar
+                          soporte técnico por correo.
+                        </p>
+                        <ul className="m-0 list-none space-y-2 p-0">
+                          {order.items.map((item) => {
+                            const rmaRef = `RMA-${order.id.slice(0, 8).toUpperCase()}-${item.sku}`;
+                            return (
+                              <li
+                                key={`rma-${item.sku}`}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs"
+                              >
+                                <span className="font-medium text-foreground">
+                                  {item.name} · 12 meses
+                                </span>
+                                <span className="font-mono font-semibold text-foreground">
+                                  {rmaRef}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </section>
+                    )}
                   </>
                 )}
 

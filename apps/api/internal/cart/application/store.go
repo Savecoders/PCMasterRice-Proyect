@@ -3,17 +3,18 @@ package application
 
 import (
 	"context"
-	"errors"
+
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/domain"
 )
 
 const (
-	MaxQuantity = 10
-	MaxItems    = 24
+	MaxQuantity = domain.MaxQuantity
+	MaxItems    = domain.MaxItems
 )
 
 var (
-	ErrConflict = errors.New("cart revision conflict")
-	ErrLimit    = errors.New("cart limit exceeded")
+	ErrConflict = domain.ErrConflict
+	ErrLimit    = domain.ErrLimit
 )
 
 type State struct {
@@ -24,5 +25,6 @@ type State struct {
 type Store interface {
 	Get(context.Context, string) (State, error)
 	Set(context.Context, string, string, int) (State, error)
+	Merge(context.Context, string, map[string]int) (State, error)
 	Clear(context.Context, string, string) error
 }

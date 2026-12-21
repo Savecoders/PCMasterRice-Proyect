@@ -54,8 +54,8 @@ Unlike generic electronics storefronts backed by manual spreadsheets or delayed 
 
 - **Documented operating figures** (`docs/Propuesta de Proyecto de Curso V2 - Night City.pdf`): catalog scale of 2,800+ products, 7,000+ orders/year, nationwide shipping across Ecuador from Guayaquil, up to 1-year hardware component warranty, and PC assembly / technical support services.
 - **Architecture and plan:** `docs/architecture/PLAN.md`, `docs/architecture/SYSTEM-ARCHITECTURE.md`, `docs/architecture/ERP-ARCHITECTURE.md`.
-- **Live synthetic demo data:** 6 SKUs (`CPU-7600`, `GPU-4060`, `GPU-4070`, `PSU-750`, `RAM-32G`, `SSD-1TB`) and 3 order-status fixtures in `apps/api/seeds/storefront.sql`.
-- **Local studio hardware assets:** `apps/ecommerce-web/public/images/{hero-bento-studio,tile-gunmetal-gpu,gpu-4060,gpu-4070,cpu-7600,ram-32g,ssd-1tb,psu-750}.jpg` mapped via `apps/ecommerce-web/src/features/catalog/media.ts`.
+- **Live synthetic demo data:** 17 SKUs across PC components (`CPU-7600`, `MB-B650M`, `MB-B760M`, `GPU-4060`, `GPU-4070`, `PSU-750`, `PSU-650`, `PSU-450`, `RAM-32G`, `SSD-1TB`, `CASE-4000D`), audio/headsets (`AUD-CLOUD3`, `AUD-WH720`), peripherals (`KEY-K65`, `MOU-GPX2`), monitors (`MON-G27Q`), and gadgets (`GAD-DOCK7`) with `brand` + structured `specs`, plus 3 order-status fixtures in `apps/api/seeds/storefront.sql`.
+- **Local studio hardware assets:** `apps/web/public/images/{hero-bento-studio,tile-gunmetal-gpu,gpu-4060,gpu-4070,cpu-7600,mb-b650m,mb-b760m,ram-32g,ssd-1tb,psu-750,psu-650,psu-450,case-4000d,aud-cloud3,aud-wh720,key-k65,mou-gpx2,mon-g27q,gad-dock7}.jpg` mapped via `apps/web/src/features/catalog/media.ts`.
 - **Absences future work must NOT fabricate:** No real customer testimonials, star ratings, review counts, real-user Core Web Vitals percentiles, press logos, live shipping carrier SLAs, or real payment confirmation claims.
 
 ## Product Principles

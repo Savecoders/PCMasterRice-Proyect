@@ -6,20 +6,21 @@ import { usePathname } from "next/navigation";
 import { create } from "zustand";
 import { onCLS, onLCP, onINP, type Metric } from "web-vitals";
 import { Button } from "@usalyt/ui/button";
+import { CartDrawer } from "./cart-drawer";
+import { CommandSearch } from "./command-search";
 import { CartIcon, UserIcon } from "./icons";
 
-const useMenu = create<{ open: boolean; toggle: () => void; close: () => void }>(
-  (set) => ({
-    open: false,
-    toggle: () => set((state) => ({ open: !state.open })),
-    close: () => set({ open: false }),
-  })
-);
+const useMenu = create<{ open: boolean; toggle: () => void; close: () => void }>((set) => ({
+  open: false,
+  toggle: () => set((state) => ({ open: !state.open })),
+  close: () => set({ open: false }),
+}));
 
 const navItems = [
   { href: "/#catalogo", match: "/", label: "CATÁLOGO", prefetch: undefined },
   { href: "/#categorias", match: "", label: "CATEGORÍAS", prefetch: undefined },
-  { href: "/#ensamblaje", match: "", label: "ENSAMBLAJE", prefetch: undefined },
+  { href: "/compare", match: "/compare", label: "COMPARAR", prefetch: undefined },
+  { href: "/builder", match: "/builder", label: "ARMADOR PC", prefetch: undefined },
   { href: "/orders", match: "/orders", label: "MIS PEDIDOS", prefetch: false as const },
 ];
 
@@ -45,10 +46,7 @@ export function Navigation() {
           return (
             <Fragment key={item.href}>
               {index > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="h-1 w-1 rounded-full bg-hairline-graphite"
-                />
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-hairline-graphite" />
               )}
               <Link
                 href={item.href}
@@ -56,8 +54,8 @@ export function Navigation() {
                 aria-current={active ? "page" : undefined}
                 className={
                   active
-                    ? "font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground underline decoration-primary decoration-2 underline-offset-8 uppercase"
-                    : "font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground no-underline transition-colors duration-150 hover:text-foreground uppercase"
+                    ? "inline-flex min-h-9 items-center px-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground underline decoration-primary decoration-2 underline-offset-8 uppercase"
+                    : "inline-flex min-h-9 items-center px-1 font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground no-underline transition-colors duration-150 hover:text-foreground uppercase"
                 }
               >
                 {item.label}
@@ -68,6 +66,8 @@ export function Navigation() {
       </nav>
 
       <div className="col-start-3 flex items-center justify-end gap-2">
+        <CommandSearch />
+
         <div className="hidden items-center gap-2 md:flex">
           <Link
             href="/sign-in"
@@ -78,15 +78,7 @@ export function Navigation() {
             <UserIcon className="h-[17px] w-[17px]" />
             <span className="sr-only">Perfil y acceso</span>
           </Link>
-          <Link
-            href="/cart"
-            prefetch={false}
-            title="Carrito"
-            className="bento-cta inline-flex h-[38px] w-[38px] items-center justify-center rounded-full bg-(--surface-bento-charcoal) text-(--surface-paper) no-underline hover:bg-foreground"
-          >
-            <CartIcon className="h-[17px] w-[17px]" />
-            <span className="sr-only">Carrito</span>
-          </Link>
+          <CartDrawer />
         </div>
 
         <Button
@@ -126,11 +118,18 @@ export function Navigation() {
               Categorías
             </Link>
             <Link
-              href="/#ensamblaje"
+              href="/compare"
               onClick={close}
               className="rounded-lg px-3 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
             >
-              Ensamblaje
+              Comparar
+            </Link>
+            <Link
+              href="/builder"
+              onClick={close}
+              className="rounded-lg px-3 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
+            >
+              Armador PC
             </Link>
             <Link
               href="/orders"
@@ -139,6 +138,22 @@ export function Navigation() {
               className="rounded-lg px-3 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
             >
               Mis pedidos
+            </Link>
+            <Link
+              href="/waitlist"
+              prefetch={false}
+              onClick={close}
+              className="rounded-lg px-3 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
+            >
+              Lista de espera
+            </Link>
+            <Link
+              href="/wishlists"
+              prefetch={false}
+              onClick={close}
+              className="rounded-lg px-3 py-2.5 font-mono text-xs font-medium tracking-[0.08em] text-foreground no-underline uppercase hover:bg-secondary"
+            >
+              Mis listas
             </Link>
             <div className="mt-2 grid grid-cols-2 gap-2.5 border-t border-border pt-3">
               <Link
@@ -171,7 +186,7 @@ export function Vitals() {
   useEffect(() => {
     const record = (metric: Metric) => {
       document.documentElement.dataset[`vital${metric.name}`] = String(
-        Math.round(metric.value * 1000) / 1000
+        Math.round(metric.value * 1000) / 1000,
       );
     };
     onLCP(record, { reportAllChanges: true });

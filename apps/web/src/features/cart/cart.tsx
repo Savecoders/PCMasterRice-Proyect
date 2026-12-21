@@ -1,20 +1,25 @@
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Card } from "@usalyt/ui/card";
 import { Separator } from "@usalyt/ui/separator";
 import { api, errorMessage } from "../../lib/api";
 import { requireSubject } from "../../lib/auth";
-import { cartSchema, money, type Cart } from "../../lib/contracts";
+import {
+  bundleListSchema,
+  cartSchema,
+  money,
+  shippingEstimateSchema,
+  type Bundle,
+  type Cart,
+  type ShippingEstimate,
+} from "../../lib/contracts";
+import { ShippingEstimator } from "../shipping/shipping-estimator";
+import { AlertHeading } from "../shell/alert-heading";
 import { ButtonLink } from "../shell/button-link";
+import { BundleShelf } from "../wishlists/components";
 import { CartForm, CheckoutForm } from "./forms";
 
-export function CartLines({
-  cart,
-  editable = false,
-}: {
-  cart: Cart;
-  editable?: boolean;
-}) {
+export function CartLines({ cart, editable = false }: { cart: Cart; editable?: boolean }) {
   return (
     <div className="space-y-5">
       <ul className="m-0 list-none divide-y divide-border p-0">
@@ -29,7 +34,7 @@ export function CartLines({
               </p>
               <Link
                 href={`/products/${encodeURIComponent(item.sku)}`}
-                className="block text-base font-semibold text-foreground no-underline hover:text-primary"
+                className="inline-flex min-h-7 items-center text-base font-semibold text-foreground no-underline hover:text-primary"
               >
                 {item.name}
               </Link>
@@ -37,7 +42,9 @@ export function CartLines({
                 {item.quantity} × {money(item.unitPriceCents)}
               </p>
             </div>
-            {editable && <CartForm sku={item.sku} quantity={item.quantity} />}
+            {editable && (
+              <CartForm sku={item.sku} productName={item.name} quantity={item.quantity} />
+            )}
           </li>
         ))}
       </ul>
@@ -61,16 +68,38 @@ export function CartLines({
 
 export async function CartView({ checkout = false }: { checkout?: boolean }) {
   const subject = await requireSubject(checkout ? "/checkout" : "/cart");
+  const liveCheckout = process.env.STRIPE_CHECKOUT_ENABLED === "1";
   let cart;
   try {
     cart = await api("/v1/cart", cartSchema, { subject });
   } catch (error) {
     return (
       <Alert variant="destructive" role="alert">
-        <AlertTitle>Error al cargar tu carrito</AlertTitle>
+        <AlertHeading>Error al cargar tu carrito</AlertHeading>
         <AlertDescription>{errorMessage(error)}</AlertDescription>
       </Alert>
     );
+  }
+
+  let suggestedBundles: Bundle[] = [];
+  let shippingEstimate: ShippingEstimate | null = null;
+  if (!checkout) {
+    try {
+      const res = await api("/v1/bundles", bundleListSchema);
+      suggestedBundles = res.items;
+    } catch {
+      suggestedBundles = [];
+    }
+    if (cart.items.length > 0) {
+      try {
+        shippingEstimate = await api(
+          `/v1/shipping/estimate?zone=guayaquil_pickup&subtotalCents=${cart.totalCents}`,
+          shippingEstimateSchema,
+        );
+      } catch {
+        shippingEstimate = null;
+      }
+    }
   }
 
   return (
@@ -86,12 +115,10 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
 
       {cart.items.length === 0 ? (
         <div className="rounded-[20px] border border-dashed border-hairline-strong bg-card px-6 py-16 text-center">
-          <h2 className="m-0 text-xl font-semibold text-foreground">
-            Tu carrito está vacío
-          </h2>
+          <h2 className="m-0 text-xl font-semibold text-foreground">Tu carrito está vacío</h2>
           <p className="mx-auto mt-2 mb-6 max-w-md text-sm text-muted-foreground">
-            Agrega tarjetas gráficas, procesadores o almacenamiento desde el
-            catálogo para iniciar tu pedido.
+            Agrega tarjetas gráficas, procesadores o almacenamiento desde el catálogo para iniciar
+            tu pedido.
           </p>
           <ButtonLink href="/" variant="pill" size="lg">
             Explorar catálogo
@@ -99,37 +126,46 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.55fr_1fr]">
-          <Card
-            variant="default"
-            className="rounded-[20px] p-6 shadow-(--shadow-subtle-2) sm:p-7"
-          >
+          <Card variant="default" className="rounded-[20px] p-6 shadow-(--shadow-subtle-2) sm:p-7">
             <CartLines cart={cart} editable={!checkout} />
           </Card>
 
-          <aside>
-            <Card
-              variant="instrument"
-              className="space-y-5 rounded-[20px] p-6 sm:p-7"
-            >
+          <aside className="space-y-5">
+            <Card variant="instrument" className="space-y-5 rounded-[20px] p-6 sm:p-7">
               <h2 className="m-0 text-xl font-semibold text-foreground">
-                {checkout ? "Pedido de prueba" : "Todo listo para revisar"}
+                {checkout
+                  ? liveCheckout
+                    ? "Finalizar compra"
+                    : "Pedido de prueba"
+                  : "Todo listo para revisar"}
               </h2>
 
-              <Alert variant="info">
-                <AlertTitle>Entorno local de demostración</AlertTitle>
-                <AlertDescription>
-                  No se realiza ningún cobro ni se reserva inventario real.
-                  {checkout &&
-                    " El pedido comienza en «Pago en proceso» y no confirma un pago real."}
-                </AlertDescription>
-              </Alert>
+              {liveCheckout ? (
+                <Alert variant="info">
+                  <AlertHeading>Pago protegido y reserva real en ERP</AlertHeading>
+                  <AlertDescription>
+                    El total y el stock se validan en Go antes de iniciar el pago con Stripe.
+                    {checkout &&
+                      " Al confirmarse el webhook, el ERP Tecnosmart reserva las unidades en tiempo real."}
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Alert variant="info">
+                  <AlertHeading>Entorno local de demostración</AlertHeading>
+                  <AlertDescription>
+                    No se realiza ningún cobro ni se reserva inventario real.
+                    {checkout &&
+                      " El pedido comienza en «Pago en proceso» y no confirma un pago real."}
+                  </AlertDescription>
+                </Alert>
+              )}
 
               {checkout ? (
                 <div className="space-y-4">
-                  <CheckoutForm cart={cart} />
+                  <CheckoutForm cart={cart} liveCheckout={liveCheckout} />
                   <Link
                     href="/cart"
-                    className="inline-flex text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    className="inline-flex min-h-8 items-center text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
                   >
                     ← Volver al carrito
                   </Link>
@@ -140,8 +176,23 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
                 </ButtonLink>
               )}
             </Card>
+
+            {!checkout && shippingEstimate && (
+              <ShippingEstimator
+                initialEstimate={shippingEstimate}
+                subtotalCents={cart.totalCents}
+              />
+            )}
           </aside>
         </div>
+      )}
+
+      {!checkout && (
+        <BundleShelf
+          bundles={suggestedBundles}
+          heading="Completa tu setup con combos calculados en Go"
+          nextPath="/cart"
+        />
       )}
     </div>
   );

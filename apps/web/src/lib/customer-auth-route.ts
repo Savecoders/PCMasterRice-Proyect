@@ -7,13 +7,18 @@ import { customerSubject, reservedCredentialEmail } from "./customer-identity";
 import { authReturnPath, isAuthReturnPath } from "./auth-navigation";
 
 const credentialFields = {
-  email: z.email().max(254).refine(email => !reservedCredentialEmail(email)),
+  email: z
+    .email()
+    .max(254)
+    .refine((email) => !reservedCredentialEmail(email)),
   password: z.string().min(1).max(128),
   callbackURL: z.string().refine(isAuthReturnPath).optional(),
 };
 const signInBody = z.strictObject({ ...credentialFields, rememberMe: z.boolean().optional() });
 const signUpBody = z.strictObject({
-  ...credentialFields, password: credentialFields.password.min(12), name: z.string().trim().min(1).max(100),
+  ...credentialFields,
+  password: credentialFields.password.min(12),
+  name: z.string().trim().min(1).max(100),
 });
 
 function failure(status: number, error: string) {
@@ -21,7 +26,13 @@ function failure(status: number, error: string) {
 }
 
 async function readBody(request: Request) {
-  if (!request.headers.get("content-type")?.split(";")[0].trim().match(/^application\/json$/i)) {
+  if (
+    !request.headers
+      .get("content-type")
+      ?.split(";")[0]
+      .trim()
+      .match(/^application\/json$/i)
+  ) {
     throw new Error("Expected JSON");
   }
   const reader = request.body?.getReader();
@@ -50,17 +61,25 @@ export async function handleCustomerAuth(request: Request) {
   const social = post && path === "/api/auth/sign-in/social";
   const stop = post && path === "/api/auth/sign-out";
   const enabled = publicSocialProviders();
-  const callback = request.method === "GET" && enabled.some(provider => path === `/api/auth/callback/${provider}`);
-  if (!session && !signIn && !signUp && !social && !stop && !callback) return failure(404, "not_found");
+  const callback =
+    request.method === "GET" &&
+    enabled.some((provider) => path === `/api/auth/callback/${provider}`);
+  if (!session && !signIn && !signUp && !social && !stop && !callback)
+    return failure(404, "not_found");
 
   try {
     const { origin } = localAuthConfig(process.env);
-    if (!(callback ? isAllowedOAuthCallback : isAllowedAuthRequest)(request, origin)) return failure(403, "forbidden");
+    if (!(callback ? isAllowedOAuthCallback : isAllowedAuthRequest)(request, origin))
+      return failure(403, "forbidden");
     let body: string | undefined;
     let next = authReturnPath(undefined);
     if (signIn || signUp || social) {
       let raw: unknown;
-      try { raw = await readBody(request); } catch { return failure(400, "invalid_request"); }
+      try {
+        raw = await readBody(request);
+      } catch {
+        return failure(400, "invalid_request");
+      }
       if (social) {
         if (!socialSignInBody(raw, enabled)) return failure(400, "invalid_request");
         body = JSON.stringify(raw);
@@ -75,9 +94,17 @@ export async function handleCustomerAuth(request: Request) {
     if (!response.ok || (!session && !signUp && !signIn)) return response;
     const data = await response.json();
     if (data !== null && !customerSubject(data.user, enabled)) return failure(401, "unauthorized");
-    const safe = data === null ? null : session
-      ? { session: { expiresAt: data.session.expiresAt }, user: { name: data.user.name } }
-      : { redirect: false, url: next, user: { name: data.user.name } };
-    return new Response(JSON.stringify(safe), { status: response.status, headers: response.headers });
-  } catch { return failure(503, "unavailable"); }
+    const safe =
+      data === null
+        ? null
+        : session
+          ? { session: { expiresAt: data.session.expiresAt }, user: { name: data.user.name } }
+          : { redirect: false, url: next, user: { name: data.user.name } };
+    return new Response(JSON.stringify(safe), {
+      status: response.status,
+      headers: response.headers,
+    });
+  } catch {
+    return failure(503, "unavailable");
+  }
 }

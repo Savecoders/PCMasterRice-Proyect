@@ -36,7 +36,11 @@ export async function AccountPage({
   if (config && isLocalAuthAlias(requestHeaders.get("host"), config.origin)) {
     redirect(new URL(href, config.origin).href);
   }
-  const active = config && isLocalAuthAuthority(new Request(config.origin, { headers: requestHeaders }), config.origin) ? config : null;
+  const active =
+    config &&
+    isLocalAuthAuthority(new Request(config.origin, { headers: requestHeaders }), config.origin)
+      ? config
+      : null;
   return (
     <SignIn
       key={intent}

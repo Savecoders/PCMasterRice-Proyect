@@ -56,14 +56,86 @@ const skuVisuals: Record<string, HardwareVisual> = {
     width: 800,
     height: 600,
   },
+  "AUD-CLOUD3": {
+    src: "/images/aud-cloud3.jpg",
+    alt: "Headset inalámbrico negro mate con horquillas de aluminio cepillado y micrófono desmontable",
+    width: 800,
+    height: 600,
+  },
+  "AUD-WH720": {
+    src: "/images/aud-wh720.jpg",
+    alt: "Audífonos inalámbricos over-ear con cancelación activa de ruido en acabado carbón mate",
+    width: 800,
+    height: 600,
+  },
+  "KEY-K65": {
+    src: "/images/key-k65.jpg",
+    alt: "Teclado mecánico compacto 75% inalámbrico en aluminio negro mate con perilla giratoria",
+    width: 800,
+    height: 600,
+  },
+  "MOU-GPX2": {
+    src: "/images/mou-gpx2.jpg",
+    alt: "Mouse inalámbrico simétrico ultraligero en acabado negro mate",
+    width: 800,
+    height: 600,
+  },
+  "MON-G27Q": {
+    src: "/images/mon-g27q.jpg",
+    alt: "Monitor plano de 27 pulgadas QHD con biseles delgados y soporte de aluminio cepillado",
+    width: 800,
+    height: 600,
+  },
+  "GAD-DOCK7": {
+    src: "/images/gad-dock7.jpg",
+    alt: "Hub USB-C 8 en 1 de aluminio anodizado con cable trenzado",
+    width: 800,
+    height: 600,
+  },
+  "MB-B650M": {
+    src: "/images/mb-b650m.jpg",
+    alt: "Placa madre Micro-ATX AM5 en negro carbón con disipadores de aluminio cepillado",
+    width: 800,
+    height: 600,
+  },
+  "MB-B760M": {
+    src: "/images/mb-b760m.jpg",
+    alt: "Placa madre Micro-ATX LGA1700 en pizarra oscura con disipadores plateados",
+    width: 800,
+    height: 600,
+  },
+  "PSU-650": {
+    src: "/images/psu-650.jpg",
+    alt: "Fuente de poder ATX de 650 W totalmente modular en negro anodizado",
+    width: 800,
+    height: 600,
+  },
+  "PSU-450": {
+    src: "/images/psu-450.jpg",
+    alt: "Fuente de poder ATX compacta de 450 W en acabado grafito mate",
+    width: 800,
+    height: 600,
+  },
+  "CASE-4000D": {
+    src: "/images/case-4000d.jpg",
+    alt: "Gabinete Mid-Tower ATX negro mate con panel frontal perforado y vidrio templado",
+    width: 800,
+    height: 600,
+  },
 };
 
 const categoryVisuals: Record<string, HardwareVisual> = {
   "Tarjetas gráficas": skuVisuals["GPU-4070"],
   Procesadores: skuVisuals["CPU-7600"],
+  "Placas madre": skuVisuals["MB-B650M"],
   Memorias: skuVisuals["RAM-32G"],
   Almacenamiento: skuVisuals["SSD-1TB"],
-  Fuentes: skuVisuals["PSU-750"],
+  Fuentes: skuVisuals["PSU-650"],
+  Gabinetes: skuVisuals["CASE-4000D"],
+  "Audio y headsets": skuVisuals["AUD-CLOUD3"],
+  Periféricos: skuVisuals["KEY-K65"],
+  Monitores: skuVisuals["MON-G27Q"],
+  "Gadgets y accesorios": skuVisuals["GAD-DOCK7"],
 };
 
 export function productVisual(sku: string, category: string, name: string): HardwareVisual {
