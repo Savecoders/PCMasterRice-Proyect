@@ -11,11 +11,7 @@ import { Label } from "@usalyt/ui/label";
 import { Rating } from "@usalyt/ui/rating";
 import { Textarea } from "@usalyt/ui/textarea";
 import type { ProductCommunity } from "../../lib/contracts";
-import {
-  submitProductQuestion,
-  submitProductReview,
-  type CommunityActionResult,
-} from "./actions";
+import { submitProductQuestion, submitProductReview, type CommunityActionResult } from "./actions";
 
 const initial: CommunityActionResult = { ok: false, message: "" };
 
@@ -27,22 +23,16 @@ export function ProductCommunitySection({
   signedIn: boolean;
 }) {
   const [rating, setRating] = useState(5);
-  const [reviewState, reviewAction, postingReview] = useActionState(
-    submitProductReview,
-    initial
-  );
+  const [reviewState, reviewAction, postingReview] = useActionState(submitProductReview, initial);
   const [questionState, questionAction, postingQuestion] = useActionState(
     submitProductQuestion,
-    initial
+    initial,
   );
 
   const productPath = `/products/${encodeURIComponent(community.sku)}`;
 
   return (
-    <section
-      aria-labelledby="community-heading"
-      className="grid grid-cols-1 gap-8 lg:grid-cols-2"
-    >
+    <section aria-labelledby="community-heading" className="grid grid-cols-1 gap-8 lg:grid-cols-2">
       <Card className="space-y-5 rounded-[20px] border border-border bg-card p-6 shadow-(--shadow-subtle-2)">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -73,8 +63,8 @@ export function ProductCommunitySection({
 
         {community.reviews.length === 0 ? (
           <p className="m-0 rounded-2xl border border-dashed border-border bg-secondary/40 px-4 py-5 text-sm text-muted-foreground">
-            Aún no hay reseñas verificadas para este producto. Solo se muestran
-            opiniones ligadas a pedidos confirmados.
+            Aún no hay reseñas verificadas para este producto. Solo se muestran opiniones ligadas a
+            pedidos confirmados.
           </p>
         ) : (
           <ul className="m-0 list-none space-y-4 p-0">
@@ -84,48 +74,33 @@ export function ProductCommunitySection({
                 className="space-y-2 rounded-2xl border border-border bg-secondary/35 p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Rating
-                    value={rev.rating}
-                    readOnly
-                    aria-label={`${rev.rating} de 5 estrellas`}
-                  />
+                  <Rating value={rev.rating} readOnly aria-label={`${rev.rating} de 5 estrellas`} />
                   <Badge variant="pulse-green" className="font-mono text-[11px]">
                     Compra verificada
                   </Badge>
                 </div>
-                <h3 className="m-0 text-base font-semibold text-foreground">
-                  {rev.title}
-                </h3>
-                <p className="m-0 text-sm leading-relaxed text-muted-foreground">
-                  {rev.body}
-                </p>
+                <h3 className="m-0 text-base font-semibold text-foreground">{rev.title}</h3>
+                <p className="m-0 text-sm leading-relaxed text-muted-foreground">{rev.body}</p>
               </li>
             ))}
           </ul>
         )}
 
         {community.viewerCanReview && !reviewState.ok ? (
-          <form
-            action={reviewAction}
-            className="space-y-3 border-t border-border pt-4"
-          >
+          <form action={reviewAction} className="space-y-3 border-t border-border pt-4">
             <input type="hidden" name="sku" value={community.sku} />
             <input type="hidden" name="rating" value={rating} />
             <p className="m-0 text-sm font-semibold text-foreground">
               Publicar reseña de compra confirmada
             </p>
             <div className="flex items-center gap-3">
-              <span className="font-mono text-xs text-muted-foreground uppercase">
-                Puntuación
-              </span>
+              <span className="font-mono text-xs text-muted-foreground uppercase">Puntuación</span>
               <Rating
                 value={rating}
                 onChange={setRating}
                 aria-label="Seleccionar calificación de 1 a 5"
               />
-              <span className="font-mono text-xs font-semibold tabular-nums">
-                {rating}/5
-              </span>
+              <span className="font-mono text-xs font-semibold tabular-nums">{rating}/5</span>
             </div>
             <div className="space-y-1">
               <Label htmlFor="review-title" className="text-xs">
@@ -170,8 +145,8 @@ export function ProductCommunitySection({
           </p>
         ) : signedIn ? (
           <p className="m-0 border-t border-border pt-3 text-xs text-muted-foreground">
-            Las reseñas se habilitan automáticamente cuando tienes un pedido
-            confirmado que incluye este SKU.
+            Las reseñas se habilitan automáticamente cuando tienes un pedido confirmado que incluye
+            este SKU.
           </p>
         ) : (
           <p className="m-0 border-t border-border pt-3 text-xs text-muted-foreground">
@@ -188,13 +163,8 @@ export function ProductCommunitySection({
 
         {reviewState.message && (
           <output aria-live="polite" className="block">
-            <Alert
-              variant={reviewState.ok ? "default" : "destructive"}
-              className="rounded-xl py-2"
-            >
-              <AlertDescription className="text-xs">
-                {reviewState.message}
-              </AlertDescription>
+            <Alert variant={reviewState.ok ? "default" : "destructive"} className="rounded-xl py-2">
+              <AlertDescription className="text-xs">{reviewState.message}</AlertDescription>
             </Alert>
           </output>
         )}
@@ -221,9 +191,7 @@ export function ProductCommunitySection({
                 key={q.id}
                 className="space-y-1.5 rounded-2xl border border-border bg-secondary/35 p-4"
               >
-                <p className="m-0 text-sm font-medium text-foreground">
-                  {q.question}
-                </p>
+                <p className="m-0 text-sm font-medium text-foreground">{q.question}</p>
                 <p className="m-0 text-xs text-muted-foreground">
                   {q.answer ?? "Pendiente de respuesta del equipo técnico."}
                 </p>
@@ -233,10 +201,7 @@ export function ProductCommunitySection({
         )}
 
         {signedIn ? (
-          <form
-            action={questionAction}
-            className="space-y-3 border-t border-border pt-4"
-          >
+          <form action={questionAction} className="space-y-3 border-t border-border pt-4">
             <input type="hidden" name="sku" value={community.sku} />
             <div className="space-y-1">
               <Label htmlFor="product-question" className="text-xs">
@@ -282,9 +247,7 @@ export function ProductCommunitySection({
               variant={questionState.ok ? "default" : "destructive"}
               className="rounded-xl py-2"
             >
-              <AlertDescription className="text-xs">
-                {questionState.message}
-              </AlertDescription>
+              <AlertDescription className="text-xs">{questionState.message}</AlertDescription>
             </Alert>
           </output>
         )}

@@ -66,7 +66,7 @@ export default async function ComparePage({
     try {
       const response = await api(
         `/v1/catalog/compare?skus=${encodeURIComponent(skus.join(","))}`,
-        compareSchema
+        compareSchema,
       );
       products = response.items;
     } catch (error) {
@@ -88,8 +88,8 @@ export default async function ComparePage({
             Comparador técnico
           </h1>
           <p className="m-0 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-            Evalúa hasta {maxCompareSkus} productos lado a lado con precios en USD,
-            stock real y especificaciones servidas directamente desde Go.
+            Evalúa hasta {maxCompareSkus} productos lado a lado con precios en USD, stock real y
+            especificaciones servidas directamente desde Go.
           </p>
         </div>
 
@@ -110,9 +110,9 @@ export default async function ComparePage({
               Selecciona productos para comparar
             </h2>
             <p className="mx-auto mt-2 mb-6 max-w-lg text-sm text-muted-foreground">
-              Usa el botón «Comparar» en las tarjetas del catálogo o en la ficha de
-              cualquier componente, headset, periférico o monitor. También puedes abrir
-              una comparativa rápida:
+              Usa el botón «Comparar» en las tarjetas del catálogo o en la ficha de cualquier
+              componente, headset, periférico o monitor. También puedes abrir una comparativa
+              rápida:
             </p>
             <ButtonLink href="/#catalogo" variant="pill" size="md">
               Explorar catálogo
@@ -126,12 +126,8 @@ export default async function ComparePage({
                 href={`/compare?skus=${encodeURIComponent(preset.skus)}`}
                 className="store-card-hover block rounded-[18px] border border-border bg-card p-5 no-underline"
               >
-                <p className="m-0 text-base font-semibold text-foreground">
-                  {preset.label}
-                </p>
-                <p className="mt-1 mb-3 font-mono text-xs text-muted-foreground">
-                  {preset.detail}
-                </p>
+                <p className="m-0 text-base font-semibold text-foreground">{preset.label}</p>
+                <p className="mt-1 mb-3 font-mono text-xs text-muted-foreground">{preset.detail}</p>
                 <span className="font-mono text-xs font-semibold text-primary uppercase">
                   Abrir tabla →
                 </span>

@@ -1,15 +1,15 @@
-'use server';
+"use server";
 
-import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
-import { requireSubject } from '../../lib/auth';
-import { isAuthReturnPath } from '../../lib/auth-navigation';
-import { api, errorMessage } from '../../lib/api';
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireSubject } from "../../lib/auth";
+import { isAuthReturnPath } from "../../lib/auth-navigation";
+import { api, errorMessage } from "../../lib/api";
 import {
   waitlistRemovalSchema,
   waitlistSubscriptionSchema,
   type WaitlistSubscription,
-} from '../../lib/contracts';
+} from "../../lib/contracts";
 
 export type WaitlistActionResult = {
   ok: boolean;
@@ -26,13 +26,13 @@ function parseSku(raw: FormDataEntryValue | null): string | null {
 
 export async function joinWaitlist(
   _previous: WaitlistActionResult,
-  form: FormData
+  form: FormData,
 ): Promise<WaitlistActionResult> {
-  const sku = parseSku(form.get('sku'));
+  const sku = parseSku(form.get("sku"));
   if (!sku) {
     return {
       ok: false,
-      message: 'Código de producto inválido.',
+      message: "Código de producto inválido.",
       subscription: null,
     };
   }
@@ -41,10 +41,10 @@ export async function joinWaitlist(
     const subscription = await api(
       `/v1/waitlist/${encodeURIComponent(sku)}`,
       waitlistSubscriptionSchema,
-      { subject, method: 'PUT' }
+      { subject, method: "PUT" },
     );
     revalidatePath(`/products/${encodeURIComponent(sku)}`);
-    revalidatePath('/waitlist');
+    revalidatePath("/waitlist");
     return {
       ok: true,
       message: `Te anotamos en la lista de espera FIFO (turno #${subscription.position} de ${subscription.queueLength}).`,
@@ -61,30 +61,29 @@ export async function joinWaitlist(
 
 export async function leaveWaitlist(
   _previous: WaitlistActionResult,
-  form: FormData
+  form: FormData,
 ): Promise<WaitlistActionResult> {
-  const sku = parseSku(form.get('sku'));
+  const sku = parseSku(form.get("sku"));
   if (!sku) {
     return {
       ok: false,
-      message: 'Código de producto inválido.',
+      message: "Código de producto inválido.",
       subscription: null,
     };
   }
-  const rawNext = form.get('next');
-  const nextPath = isAuthReturnPath(rawNext) ? rawNext : '/waitlist';
+  const rawNext = form.get("next");
+  const nextPath = isAuthReturnPath(rawNext) ? rawNext : "/waitlist";
   const subject = await requireSubject(nextPath);
   try {
-    await api(
-      `/v1/waitlist/${encodeURIComponent(sku)}`,
-      waitlistRemovalSchema,
-      { subject, method: 'DELETE' }
-    );
+    await api(`/v1/waitlist/${encodeURIComponent(sku)}`, waitlistRemovalSchema, {
+      subject,
+      method: "DELETE",
+    });
     revalidatePath(`/products/${encodeURIComponent(sku)}`);
-    revalidatePath('/waitlist');
+    revalidatePath("/waitlist");
     return {
       ok: true,
-      message: 'Saliste de la lista de espera de este producto.',
+      message: "Saliste de la lista de espera de este producto.",
       subscription: null,
     };
   } catch (error) {
@@ -98,10 +97,10 @@ export async function leaveWaitlist(
 
 export async function toggleWaitlist(
   previous: WaitlistActionResult,
-  form: FormData
+  form: FormData,
 ): Promise<WaitlistActionResult> {
-  const intent = form.get('intent');
-  if (intent === 'leave') {
+  const intent = form.get("intent");
+  if (intent === "leave") {
     const res = await leaveWaitlist(previous, form);
     return res.ok ? res : { ...res, subscription: previous.subscription };
   }

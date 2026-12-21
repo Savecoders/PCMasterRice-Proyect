@@ -1,11 +1,11 @@
-import { z } from 'zod';
-import { socialSubjectPattern } from './social-providers';
-import { customerSubjectPattern } from './customer-identity';
+import { z } from "zod";
+import { socialSubjectPattern } from "./social-providers";
+import { customerSubjectPattern } from "./customer-identity";
 
 const cents = z.number().int().nonnegative().safe();
 
 export const subjectSchema = z.union([
-  z.enum(['demo-shopper', 'demo-other']),
+  z.enum(["demo-shopper", "demo-other"]),
   z.string().regex(socialSubjectPattern),
   z.string().regex(customerSubjectPattern),
 ]);
@@ -37,16 +37,16 @@ export const compareSchema = z.strictObject({
 });
 
 export const builderSlotSchema = z.enum([
-  'cpu',
-  'motherboard',
-  'ram',
-  'gpu',
-  'storage',
-  'psu',
-  'case',
-  'monitor',
-  'audio',
-  'peripheral',
+  "cpu",
+  "motherboard",
+  "ram",
+  "gpu",
+  "storage",
+  "psu",
+  "case",
+  "monitor",
+  "audio",
+  "peripheral",
 ]);
 
 export const builderSlotResultSchema = z.strictObject({
@@ -57,7 +57,7 @@ export const builderSlotResultSchema = z.strictObject({
 
 export const builderIssueSchema = z.strictObject({
   code: z.string().min(1),
-  severity: z.enum(['error', 'warning']),
+  severity: z.enum(["error", "warning"]),
   slots: z.array(builderSlotSchema),
   message: z.string(),
   alternatives: z.array(productSchema),
@@ -68,7 +68,7 @@ export const builderEvaluationSchema = z.strictObject({
   completeCore: z.boolean(),
   allInStock: z.boolean(),
   totalCents: cents,
-  currency: z.literal('USD'),
+  currency: z.literal("USD"),
   estimatedWatts: z.number().int().nonnegative(),
   recommendedPsuWatts: z.number().int().nonnegative(),
   selectedPsuWatts: z.number().int().nonnegative(),
@@ -99,7 +99,7 @@ export const waitlistSubscriptionSchema = z.strictObject({
   priceCents: cents,
   availableQty: z.number().int().nonnegative(),
   restockEta: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).nullable(),
-  status: z.enum(['WAITING', 'NOTIFIED', 'CANCELLED']),
+  status: z.enum(["WAITING", "NOTIFIED", "CANCELLED"]),
   position: z.number().int().positive(),
   queueLength: z.number().int().positive(),
   createdAt: z.iso.datetime({ offset: true }),
@@ -130,7 +130,7 @@ export const wishlistSchema = z.strictObject({
   items: z.array(wishlistItemSchema).max(20),
   totalCents: cents,
   inStockCount: z.number().int().nonnegative(),
-  currency: z.literal('USD'),
+  currency: z.literal("USD"),
   createdAt: z.iso.datetime({ offset: true }),
 });
 
@@ -146,7 +146,7 @@ export const bundleSchema = z.strictObject({
   regularTotalCents: cents,
   discountCents: cents,
   bundleTotalCents: cents,
-  currency: z.literal('USD'),
+  currency: z.literal("USD"),
   allInStock: z.boolean(),
   items: z.array(productSchema).min(1),
 });
@@ -156,10 +156,10 @@ export const bundleListSchema = z.strictObject({
 });
 
 export const shippingZoneSchema = z.enum([
-  'guayaquil_pickup',
-  'guayaquil_urban',
-  'quito_cuenca',
-  'national_other',
+  "guayaquil_pickup",
+  "guayaquil_urban",
+  "quito_cuenca",
+  "national_other",
 ]);
 
 export const shippingZoneRuleSchema = z.strictObject({
@@ -185,7 +185,7 @@ export const shippingQuoteSchema = z.strictObject({
 export const shippingEstimateSchema = z.strictObject({
   estimate: shippingQuoteSchema,
   zones: z.array(shippingZoneRuleSchema).min(1),
-  currency: z.literal('USD'),
+  currency: z.literal("USD"),
 });
 
 export const productReviewSchema = z.strictObject({
@@ -228,14 +228,14 @@ export const cartSchema = z.strictObject({
   revision: z.string(),
   items: z.array(lineSchema).max(24),
   totalCents: cents,
-  currency: z.literal('USD'),
+  currency: z.literal("USD"),
 });
 
 export const statusSchema = z.enum([
-  'PAYMENT_PROCESSING',
-  'PAID_PENDING_FULFILLMENT',
-  'CONFIRMED',
-  'OUT_OF_STOCK_COMPENSATED',
+  "PAYMENT_PROCESSING",
+  "PAID_PENDING_FULFILLMENT",
+  "CONFIRMED",
+  "OUT_OF_STOCK_COMPENSATED",
 ]);
 
 export const orderSchema = z.strictObject({
@@ -243,7 +243,7 @@ export const orderSchema = z.strictObject({
   status: statusSchema,
   items: z.array(lineSchema),
   totalCents: cents,
-  currency: z.literal('USD'),
+  currency: z.literal("USD"),
 });
 
 export const quantitySchema = z.strictObject({
@@ -251,11 +251,7 @@ export const quantitySchema = z.strictObject({
   quantity: z.coerce.number().int().min(0).max(10),
 });
 
-export const billingDocTypeSchema = z.enum([
-  'CONSUMIDOR_FINAL',
-  'RUC',
-  'CEDULA',
-]);
+export const billingDocTypeSchema = z.enum(["CONSUMIDOR_FINAL", "RUC", "CEDULA"]);
 
 export const stripeSessionSchema = z.strictObject({
   sessionId: z.string().min(1),
@@ -286,185 +282,185 @@ export const builderSlotsMeta: ReadonlyArray<{
   number: string;
   label: string;
   hint: string;
-  section: 'core' | 'setup';
+  section: "core" | "setup";
   required: boolean;
   categories: readonly string[];
 }> = [
   {
-    slot: 'cpu',
-    number: '01',
-    label: 'Procesador (CPU)',
-    hint: 'Define el socket y la plataforma base del equipo.',
-    section: 'core',
+    slot: "cpu",
+    number: "01",
+    label: "Procesador (CPU)",
+    hint: "Define el socket y la plataforma base del equipo.",
+    section: "core",
     required: true,
-    categories: ['Procesadores'],
+    categories: ["Procesadores"],
   },
   {
-    slot: 'motherboard',
-    number: '02',
-    label: 'Placa madre',
-    hint: 'Debe coincidir con el socket del CPU y la generación de memoria.',
-    section: 'core',
+    slot: "motherboard",
+    number: "02",
+    label: "Placa madre",
+    hint: "Debe coincidir con el socket del CPU y la generación de memoria.",
+    section: "core",
     required: true,
-    categories: ['Placas madre'],
+    categories: ["Placas madre"],
   },
   {
-    slot: 'ram',
-    number: '03',
-    label: 'Memoria RAM',
-    hint: 'Verifica que la generación DDR coincida con la placa madre.',
-    section: 'core',
+    slot: "ram",
+    number: "03",
+    label: "Memoria RAM",
+    hint: "Verifica que la generación DDR coincida con la placa madre.",
+    section: "core",
     required: true,
-    categories: ['Memorias'],
+    categories: ["Memorias"],
   },
   {
-    slot: 'gpu',
-    number: '04',
-    label: 'Tarjeta gráfica (GPU)',
-    hint: 'Opcional si el CPU integra gráficos; determina la fuente recomendada.',
-    section: 'core',
+    slot: "gpu",
+    number: "04",
+    label: "Tarjeta gráfica (GPU)",
+    hint: "Opcional si el CPU integra gráficos; determina la fuente recomendada.",
+    section: "core",
     required: false,
-    categories: ['Tarjetas gráficas'],
+    categories: ["Tarjetas gráficas"],
   },
   {
-    slot: 'storage',
-    number: '05',
-    label: 'Almacenamiento NVMe',
-    hint: 'Unidad principal M.2 para sistema operativo y proyectos.',
-    section: 'core',
+    slot: "storage",
+    number: "05",
+    label: "Almacenamiento NVMe",
+    hint: "Unidad principal M.2 para sistema operativo y proyectos.",
+    section: "core",
     required: true,
-    categories: ['Almacenamiento'],
+    categories: ["Almacenamiento"],
   },
   {
-    slot: 'psu',
-    number: '06',
-    label: 'Fuente de poder (PSU)',
-    hint: 'Go calcula el consumo estimado y exige holgura segura.',
-    section: 'core',
+    slot: "psu",
+    number: "06",
+    label: "Fuente de poder (PSU)",
+    hint: "Go calcula el consumo estimado y exige holgura segura.",
+    section: "core",
     required: true,
-    categories: ['Fuentes'],
+    categories: ["Fuentes"],
   },
   {
-    slot: 'case',
-    number: '07',
-    label: 'Gabinete',
-    hint: 'Se valida que admita el formato físico de la placa madre.',
-    section: 'core',
+    slot: "case",
+    number: "07",
+    label: "Gabinete",
+    hint: "Se valida que admita el formato físico de la placa madre.",
+    section: "core",
     required: true,
-    categories: ['Gabinetes'],
+    categories: ["Gabinetes"],
   },
   {
-    slot: 'monitor',
-    number: '08',
-    label: 'Monitor',
-    hint: 'Pantalla opcional para completar la estación de trabajo o juego.',
-    section: 'setup',
+    slot: "monitor",
+    number: "08",
+    label: "Monitor",
+    hint: "Pantalla opcional para completar la estación de trabajo o juego.",
+    section: "setup",
     required: false,
-    categories: ['Monitores'],
+    categories: ["Monitores"],
   },
   {
-    slot: 'audio',
-    number: '09',
-    label: 'Audio y headsets',
-    hint: 'Headsets inalámbricos o audífonos con cancelación activa.',
-    section: 'setup',
+    slot: "audio",
+    number: "09",
+    label: "Audio y headsets",
+    hint: "Headsets inalámbricos o audífonos con cancelación activa.",
+    section: "setup",
     required: false,
-    categories: ['Audio y headsets'],
+    categories: ["Audio y headsets"],
   },
   {
-    slot: 'peripheral',
-    number: '10',
-    label: 'Periféricos y gadgets',
-    hint: 'Teclados mecánicos, mouse ultraligeros o hubs USB-C.',
-    section: 'setup',
+    slot: "peripheral",
+    number: "10",
+    label: "Periféricos y gadgets",
+    hint: "Teclados mecánicos, mouse ultraligeros o hubs USB-C.",
+    section: "setup",
     required: false,
-    categories: ['Periféricos', 'Gadgets y accesorios'],
+    categories: ["Periféricos", "Gadgets y accesorios"],
   },
 ];
 
 export const catalogSortOptions = [
-  { value: '', label: 'Código SKU (A–Z)' },
-  { value: 'price_asc', label: 'Precio: menor a mayor' },
-  { value: 'price_desc', label: 'Precio: mayor a menor' },
-  { value: 'available', label: 'Mayor stock primero' },
+  { value: "", label: "Código SKU (A–Z)" },
+  { value: "price_asc", label: "Precio: menor a mayor" },
+  { value: "price_desc", label: "Precio: mayor a menor" },
+  { value: "available", label: "Mayor stock primero" },
 ] as const;
 
 export const maxCompareSkus = 4;
 
 export const specLabels: Record<string, string> = {
-  anc: 'Cancelación de ruido',
-  arquitectura: 'Arquitectura',
-  autonomia: 'Autonomía',
-  bahias: 'Bahías de almacenamiento',
-  bus: 'Bus de memoria',
-  capacidad: 'Capacidad',
-  carga_pd: 'Carga USB-C PD',
-  certificacion: 'Certificación',
-  chasis: 'Chasis',
-  chipset: 'Chipset',
-  compatibilidad: 'Compatibilidad',
-  conector_gpu: 'Conector GPU',
-  conexion: 'Conectividad',
-  consumo: 'Consumo',
-  dpi_max: 'DPI máximo',
-  drivers: 'Drivers',
-  escritura_seq: 'Escritura secuencial',
-  ethernet: 'Red Ethernet',
-  formato: 'Formato',
-  frecuencia: 'Frecuencia',
-  frecuencia_boost: 'Frecuencia boost',
-  gpu_max: 'Largo máximo de GPU',
-  graficos: 'Gráficos integrados',
-  hot_swap: 'Hot-swap',
-  interfaz: 'Interfaz',
-  keycaps: 'Keycaps',
-  latencia: 'Latencia',
-  lectores: 'Lectores',
-  lectura_seq: 'Lectura secuencial',
-  memoria: 'Memoria soportada',
-  microfono: 'Micrófono',
-  modular: 'Cableado',
-  nucleos: 'Núcleos / hilos',
-  panel: 'Panel',
-  perfil: 'Perfil',
-  peso: 'Peso',
-  placas_compatibles: 'Placas compatibles',
-  potencia: 'Potencia',
-  psu_recomendada: 'Fuente recomendada',
-  puertos: 'Puertos',
-  ranuras_m2: 'Ranuras M.2',
-  resistencia: 'Resistencia',
-  resolucion: 'Resolución',
-  salidas: 'Salidas de video',
-  sensor: 'Sensor',
-  socket: 'Socket',
-  switches: 'Switches',
-  tamano: 'Tamaño',
-  tdp: 'TDP',
-  tiempo_respuesta: 'Tiempo de respuesta',
-  tipo: 'Tipo',
-  velocidad: 'Velocidad',
-  ventilador: 'Ventilador',
-  ventiladores: 'Ventiladores incluidos',
-  video: 'Salida de video',
-  voltaje: 'Voltaje',
-  vram: 'VRAM',
+  anc: "Cancelación de ruido",
+  arquitectura: "Arquitectura",
+  autonomia: "Autonomía",
+  bahias: "Bahías de almacenamiento",
+  bus: "Bus de memoria",
+  capacidad: "Capacidad",
+  carga_pd: "Carga USB-C PD",
+  certificacion: "Certificación",
+  chasis: "Chasis",
+  chipset: "Chipset",
+  compatibilidad: "Compatibilidad",
+  conector_gpu: "Conector GPU",
+  conexion: "Conectividad",
+  consumo: "Consumo",
+  dpi_max: "DPI máximo",
+  drivers: "Drivers",
+  escritura_seq: "Escritura secuencial",
+  ethernet: "Red Ethernet",
+  formato: "Formato",
+  frecuencia: "Frecuencia",
+  frecuencia_boost: "Frecuencia boost",
+  gpu_max: "Largo máximo de GPU",
+  graficos: "Gráficos integrados",
+  hot_swap: "Hot-swap",
+  interfaz: "Interfaz",
+  keycaps: "Keycaps",
+  latencia: "Latencia",
+  lectores: "Lectores",
+  lectura_seq: "Lectura secuencial",
+  memoria: "Memoria soportada",
+  microfono: "Micrófono",
+  modular: "Cableado",
+  nucleos: "Núcleos / hilos",
+  panel: "Panel",
+  perfil: "Perfil",
+  peso: "Peso",
+  placas_compatibles: "Placas compatibles",
+  potencia: "Potencia",
+  psu_recomendada: "Fuente recomendada",
+  puertos: "Puertos",
+  ranuras_m2: "Ranuras M.2",
+  resistencia: "Resistencia",
+  resolucion: "Resolución",
+  salidas: "Salidas de video",
+  sensor: "Sensor",
+  socket: "Socket",
+  switches: "Switches",
+  tamano: "Tamaño",
+  tdp: "TDP",
+  tiempo_respuesta: "Tiempo de respuesta",
+  tipo: "Tipo",
+  velocidad: "Velocidad",
+  ventilador: "Ventilador",
+  ventiladores: "Ventiladores incluidos",
+  video: "Salida de video",
+  voltaje: "Voltaje",
+  vram: "VRAM",
 };
 
 export function formatSpecLabel(key: string): string {
   if (Object.hasOwn(specLabels, key)) {
     return specLabels[key];
   }
-  const cleaned = key.replaceAll('_', ' ').trim();
+  const cleaned = key.replaceAll("_", " ").trim();
   return cleaned ? cleaned[0].toUpperCase() + cleaned.slice(1) : key;
 }
 
 export const money = (value: number) =>
-  new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(value / 100);
+  new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }).format(value / 100);
 
-export const statusLabels: Record<Order['status'], string> = {
-  PAYMENT_PROCESSING: 'Pago en proceso',
-  PAID_PENDING_FULFILLMENT: 'Pagado · pendiente de preparación',
-  CONFIRMED: 'Confirmado',
-  OUT_OF_STOCK_COMPENSATED: 'Sin stock · compensado',
+export const statusLabels: Record<Order["status"], string> = {
+  PAYMENT_PROCESSING: "Pago en proceso",
+  PAID_PENDING_FULFILLMENT: "Pagado · pendiente de preparación",
+  CONFIRMED: "Confirmado",
+  OUT_OF_STOCK_COMPENSATED: "Sin stock · compensado",
 };

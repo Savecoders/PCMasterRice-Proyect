@@ -1,11 +1,6 @@
 export function BrandPrismMark({ className = "size-8" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 64 58"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
+    <svg viewBox="0 0 64 58" fill="none" aria-hidden="true" className={className}>
       {/* Architectural PcMasterPiece faceted P-monolith */}
       <path d="M12 54V8L26 4V54H12Z" fill="#141415" />
       <path d="M26 4L54 20L46 34L26 22V4Z" fill="#2d2d31" />
@@ -18,27 +13,50 @@ export function BrandPrismMark({ className = "size-8" }: { className?: string })
 
 export function BrandMonolith({ className = "w-56 h-auto" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 260 236"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
+    <svg viewBox="0 0 260 236" fill="none" aria-hidden="true" className={className}>
       <defs>
-        <linearGradient id="pcm-monolith-spine" x1="48" y1="16" x2="112" y2="220" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="pcm-monolith-spine"
+          x1="48"
+          y1="16"
+          x2="112"
+          y2="220"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#3e3e43" />
           <stop offset="100%" stopColor="#19191c" />
         </linearGradient>
-        <linearGradient id="pcm-monolith-wing" x1="106" y1="16" x2="222" y2="144" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="pcm-monolith-wing"
+          x1="106"
+          y1="16"
+          x2="222"
+          y2="144"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#525258" />
           <stop offset="60%" stopColor="#303035" />
           <stop offset="100%" stopColor="#1e1e22" />
         </linearGradient>
-        <linearGradient id="pcm-monolith-under" x1="106" y1="112" x2="214" y2="168" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="pcm-monolith-under"
+          x1="106"
+          y1="112"
+          x2="214"
+          y2="168"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#26262a" />
           <stop offset="100%" stopColor="#141417" />
         </linearGradient>
-        <linearGradient id="pcm-monolith-core" x1="112" y1="154" x2="188" y2="220" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="pcm-monolith-core"
+          x1="112"
+          y1="154"
+          x2="188"
+          y2="220"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#7c4a36" />
           <stop offset="100%" stopColor="#2a1f1b" />
         </linearGradient>

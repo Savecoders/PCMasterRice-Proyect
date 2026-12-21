@@ -143,28 +143,26 @@ export function BuilderWorkspace({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [editingSlots, setEditingSlots] = useState<Partial<Record<BuilderSlot, boolean>>>({});
-  const [actionState, formAction, submitting] = useActionState(
-    addBuildToCart,
-    initialActionState
-  );
+  const [actionState, formAction, submitting] = useActionState(addBuildToCart, initialActionState);
 
   const selectedEntries = builderSlotsMeta
     .map((meta) => {
       const slotResult = evaluation.slots.find((item) => item.slot === meta.slot);
       return { meta, product: slotResult?.product ?? null };
     })
-    .filter((entry): entry is { meta: (typeof builderSlotsMeta)[number]; product: Product } => entry.product !== null);
+    .filter(
+      (entry): entry is { meta: (typeof builderSlotsMeta)[number]; product: Product } =>
+        entry.product !== null,
+    );
 
   const selectedCount = selectedEntries.length;
   const requiredCoreSlots = builderSlotsMeta.filter((meta) => meta.required);
   const completedCoreCount = requiredCoreSlots.filter((meta) =>
-    Boolean(selectedSlots[meta.slot])
+    Boolean(selectedSlots[meta.slot]),
   ).length;
 
   const currentHref = buildUrl(selectedSlots);
-  const compareSkus = selectedEntries
-    .map((entry) => entry.product.sku)
-    .slice(0, maxCompareSkus);
+  const compareSkus = selectedEntries.map((entry) => entry.product.sku).slice(0, maxCompareSkus);
 
   const navigateWithSlots = (next: Partial<Record<BuilderSlot, string>>) => {
     startTransition(() => {
@@ -207,15 +205,12 @@ export function BuilderWorkspace({
     evaluation.selectedPsuWatts,
     evaluation.recommendedPsuWatts,
     evaluation.estimatedWatts,
-    1
+    1,
   );
-  const estPct = Math.min(
-    100,
-    Math.round((evaluation.estimatedWatts / powerDenominator) * 100)
-  );
+  const estPct = Math.min(100, Math.round((evaluation.estimatedWatts / powerDenominator) * 100));
   const recPct = Math.min(
     100,
-    Math.round((evaluation.recommendedPsuWatts / powerDenominator) * 100)
+    Math.round((evaluation.recommendedPsuWatts / powerDenominator) * 100),
   );
 
   const canAddToCart =
@@ -243,7 +238,7 @@ export function BuilderWorkspace({
             const hasError = slotIssues.some((issue) => issue.severity === "error");
             const hasWarning = slotIssues.some((issue) => issue.severity === "warning");
             const candidates = products.filter((product) =>
-              meta.categories.includes(product.category)
+              meta.categories.includes(product.category),
             );
             const showPicker = !selected || Boolean(editingSlots[meta.slot]);
 
@@ -268,7 +263,10 @@ export function BuilderWorkspace({
                       <h3 className="m-0 text-base font-semibold tracking-[-0.015em] text-foreground">
                         {meta.label}
                       </h3>
-                      <Badge variant={meta.required ? "secondary" : "outline"} className="text-[11px]">
+                      <Badge
+                        variant={meta.required ? "secondary" : "outline"}
+                        className="text-[11px]"
+                      >
                         {meta.required ? "Base" : "Opcional"}
                       </Badge>
                       {hasError && (
@@ -292,9 +290,7 @@ export function BuilderWorkspace({
                         variant="outline"
                         size="sm"
                         aria-label={
-                          showPicker
-                            ? `Ocultar opciones de ${meta.label}`
-                            : `Cambiar ${meta.label}`
+                          showPicker ? `Ocultar opciones de ${meta.label}` : `Cambiar ${meta.label}`
                         }
                         onClick={() =>
                           setEditingSlots((prev) => ({
@@ -412,7 +408,10 @@ export function BuilderWorkspace({
                           {specs.length > 0 && (
                             <dl className="m-0 space-y-1 rounded-xl bg-secondary/50 px-2.5 py-2 text-xs">
                               {specs.map(([key, value]) => (
-                                <div key={key} className="flex items-baseline justify-between gap-2">
+                                <div
+                                  key={key}
+                                  className="flex items-baseline justify-between gap-2"
+                                >
                                   <dt className="shrink-0 font-mono text-[11px] text-muted-foreground uppercase">
                                     {formatSpecLabel(key)}
                                   </dt>
@@ -426,7 +425,10 @@ export function BuilderWorkspace({
 
                           <div className="flex items-center justify-between gap-2 pt-1">
                             {product.availableQty > 0 ? (
-                              <Badge variant="pulse-green" className="font-mono text-[11px] tabular-nums">
+                              <Badge
+                                variant="pulse-green"
+                                className="font-mono text-[11px] tabular-nums"
+                              >
                                 {product.availableQty} disponibles
                               </Badge>
                             ) : (
@@ -512,12 +514,12 @@ export function BuilderWorkspace({
           {renderSection(
             "core",
             "Componentes del equipo",
-            "Go valida socket, generación DDR, formato de gabinete y holgura de fuente en cada cambio."
+            "Go valida socket, generación DDR, formato de gabinete y holgura de fuente en cada cambio.",
           )}
           {renderSection(
             "setup",
             "Setup y periféricos opcionales",
-            "Agrega monitor, audio o periféricos para llevar la estación completa en un solo paso."
+            "Agrega monitor, audio o periféricos para llevar la estación completa en un solo paso.",
           )}
         </div>
 
@@ -558,7 +560,8 @@ export function BuilderWorkspace({
                 Resumen del armado
               </h2>
               <p className="mt-1 mb-0 font-mono text-xs text-(--ink-on-dark-muted) tabular-nums">
-                {completedCoreCount} de {requiredCoreSlots.length} piezas base · {selectedCount} seleccionadas
+                {completedCoreCount} de {requiredCoreSlots.length} piezas base · {selectedCount}{" "}
+                seleccionadas
               </p>
             </div>
 
@@ -611,9 +614,7 @@ export function BuilderWorkspace({
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="m-0 text-[11px] text-muted-foreground uppercase">
-                      PSU elegida
-                    </p>
+                    <p className="m-0 text-[11px] text-muted-foreground uppercase">PSU elegida</p>
                     <p className="mt-0.5 mb-0 font-semibold text-foreground">
                       {evaluation.selectedPsuWatts > 0
                         ? `${evaluation.selectedPsuWatts} W`
@@ -670,9 +671,7 @@ export function BuilderWorkspace({
                         <p className="m-0 font-mono text-[11px] text-muted-foreground uppercase">
                           {meta.label}
                         </p>
-                        <p className="m-0 truncate font-medium text-foreground">
-                          {product.name}
-                        </p>
+                        <p className="m-0 truncate font-medium text-foreground">{product.name}</p>
                       </div>
                       <span className="shrink-0 font-mono text-sm font-semibold text-foreground tabular-nums">
                         {money(product.priceCents)}
@@ -682,7 +681,8 @@ export function BuilderWorkspace({
                 </ul>
               ) : (
                 <p className="m-0 rounded-2xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
-                  Elige una plantilla arriba o selecciona tus componentes para ver la validación en tiempo real.
+                  Elige una plantilla arriba o selecciona tus componentes para ver la validación en
+                  tiempo real.
                 </p>
               )}
 

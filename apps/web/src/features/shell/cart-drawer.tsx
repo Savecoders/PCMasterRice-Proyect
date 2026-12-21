@@ -179,9 +179,7 @@ export function CartDrawer() {
                             size="sm"
                             disabled={busy}
                             aria-label={`Disminuir cantidad de ${item.name}`}
-                            onClick={() =>
-                              void setQuantity(item.sku, item.quantity - 1)
-                            }
+                            onClick={() => void setQuantity(item.sku, item.quantity - 1)}
                             className="h-7 w-7 rounded-full p-0 font-mono"
                           >
                             −
@@ -195,9 +193,7 @@ export function CartDrawer() {
                             size="sm"
                             disabled={busy || item.quantity >= 10}
                             aria-label={`Aumentar cantidad de ${item.name}`}
-                            onClick={() =>
-                              void setQuantity(item.sku, item.quantity + 1)
-                            }
+                            onClick={() => void setQuantity(item.sku, item.quantity + 1)}
                             className="h-7 w-7 rounded-full p-0 font-mono"
                           >
                             +

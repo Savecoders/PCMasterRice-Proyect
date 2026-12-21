@@ -3,10 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.21.0",
-  "engines": {
-    "node": "24.18.0"
-  },
   "scripts": {
     "dev": "node scripts/next-with-auth.ts dev",
     "build": "next build",
@@ -35,8 +31,13 @@
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "1.95.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2"
-  }
+  },
+  "engines": {
+    "node": "24.18.0"
+  },
+  "packageManager": "pnpm@12.21.0"
 }

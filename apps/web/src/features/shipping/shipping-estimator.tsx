@@ -4,11 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@usalyt/ui/badge";
 import { Card } from "@usalyt/ui/card";
 import { Label } from "@usalyt/ui/label";
-import {
-  money,
-  type ShippingEstimate,
-  type ShippingZone,
-} from "../../lib/contracts";
+import { money, type ShippingEstimate, type ShippingZone } from "../../lib/contracts";
 
 export function ShippingEstimator({
   initialEstimate,
@@ -26,10 +22,7 @@ export function ShippingEstimator({
   });
 
   useEffect(() => {
-    if (
-      lastQuoted.current.zone === zone &&
-      lastQuoted.current.subtotalCents === subtotalCents
-    ) {
+    if (lastQuoted.current.zone === zone && lastQuoted.current.subtotalCents === subtotalCents) {
       return;
     }
     const controller = new AbortController();
@@ -130,9 +123,7 @@ export function ShippingEstimator({
           <p className="m-0 font-mono text-[11px] text-muted-foreground uppercase">
             Tiempo estimado
           </p>
-          <p className="mt-1 mb-0 text-sm font-medium text-foreground">
-            {estimate.etaLabel}
-          </p>
+          <p className="mt-1 mb-0 text-sm font-medium text-foreground">{estimate.etaLabel}</p>
         </div>
       </div>
 

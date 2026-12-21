@@ -19,9 +19,7 @@ test("supports Cmd+K search, Ecuador shipping estimator, verified reviews/Q&A, w
   // 1. Instant Cmd+K search powered by Go catalog API.
   await page.goto("/");
   await page.getByRole("button", { name: /Buscar rápido/ }).click();
-  const searchInput = page.getByPlaceholder(
-    "Buscar por SKU, marca, modelo o categoría..."
-  );
+  const searchInput = page.getByPlaceholder("Buscar por SKU, marca, modelo o categoría...");
   await expect(searchInput).toBeVisible();
   await searchInput.fill("HyperX");
   const cloudResult = page
@@ -37,17 +35,11 @@ test("supports Cmd+K search, Ecuador shipping estimator, verified reviews/Q&A, w
   await page.goto("/products/GPU-4060");
   await expect(page.getByText("Entrega y garantía · Ecuador")).toBeVisible();
   await expect(page.getByText("Garantía 12 meses")).toBeVisible();
-  await page
-    .getByLabel("Destino o modalidad de entrega")
-    .selectOption("quito_cuenca");
-  await expect(
-    page.getByText("Envío bonificado por superar $300,00.")
-  ).toBeVisible();
+  await page.getByLabel("Destino o modalidad de entrega").selectOption("quito_cuenca");
+  await expect(page.getByText("Envío bonificado por superar $300,00.")).toBeVisible();
 
   await page.goto("/products/RAM-32G");
-  await page
-    .getByLabel("Destino o modalidad de entrega")
-    .selectOption("guayaquil_urban");
+  await page.getByLabel("Destino o modalidad de entrega").selectOption("guayaquil_urban");
   await expect(page.getByText("$4,00", { exact: true })).toBeVisible();
 
   // 3. Verified-purchase-only review gate: unpurchased GPU-4060 hides review form;
@@ -56,21 +48,17 @@ test("supports Cmd+K search, Ecuador shipping estimator, verified reviews/Q&A, w
     page,
     "demo-shopper",
     process.env.COMMERCE_DEMO_BUYER_PASSWORD,
-    "/products/GPU-4060"
+    "/products/GPU-4060",
   );
-  await expect(
-    page.getByRole("button", { name: "Publicar reseña verificada" })
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Publicar reseña verificada" })).toHaveCount(0);
   await expect(
     page.getByText(
-      "Las reseñas se habilitan automáticamente cuando tienes un pedido confirmado que incluye este SKU."
-    )
+      "Las reseñas se habilitan automáticamente cuando tienes un pedido confirmado que incluye este SKU.",
+    ),
   ).toBeVisible();
 
   await page.goto("/products/RAM-32G");
-  await expect(
-    page.getByText("Aún no hay reseñas verificadas para este producto.")
-  ).toBeVisible();
+  await expect(page.getByText("Aún no hay reseñas verificadas para este producto.")).toBeVisible();
   await page.getByLabel("Título").fill("Estable con EXPO 5600");
   await page
     .getByLabel("Comentario")
@@ -89,33 +77,27 @@ test("supports Cmd+K search, Ecuador shipping estimator, verified reviews/Q&A, w
   await expect(page.getByText("Estable con EXPO 5600")).toBeVisible();
   await expect(page.getByText("5.0 (1)")).toBeVisible();
   await expect(
-    page.getByText("¿Funciona estable en placas Micro-ATX AM5? Uso dos módulos en dual channel.")
+    page.getByText("¿Funciona estable en placas Micro-ATX AM5? Uso dos módulos en dual channel."),
   ).toBeVisible();
   await scanWcag(page, "Desktop PDP with shipping and verified reviews");
 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth
-    )
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBeTruthy();
   await scanWcag(page, "Mobile PDP with shipping and verified reviews");
 
   // 4. CONFIRMED order displays direct 12-month warranty and RMA reference.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/orders/10000000-0000-4000-8000-000000000001");
-  await expect(
-    page.getByText("Garantía directa y referencia RMA (12 meses)")
-  ).toBeVisible();
+  await expect(page.getByText("Garantía directa y referencia RMA (12 meses)")).toBeVisible();
   await expect(page.getByText("RMA-10000000-RAM-32G")).toBeVisible();
   await scanWcag(page, "Desktop confirmed order warranty");
 
   // 5. Slide-over CartDrawer updates Go-priced cart live + /cart shipping estimator.
   await page.goto("/products/RAM-32G");
   await page.getByRole("button", { name: "Agregar al carrito" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Carrito actualizado." })
-  ).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Carrito actualizado." })).toBeVisible();
 
   await page.getByRole("button", { name: "Abrir carrito rápido" }).click();
   const drawer = page.getByRole("dialog");
@@ -137,9 +119,7 @@ test("supports Cmd+K search, Ecuador shipping estimator, verified reviews/Q&A, w
 
   // Select paid Guayaquil urban shipping on /cart ($178 -> $4.00), then cross $300 via CartDrawer
   // and verify ShippingEstimator updates live to free shipping without changing the dropdown.
-  await page
-    .getByLabel("Destino o modalidad de entrega")
-    .selectOption("guayaquil_urban");
+  await page.getByLabel("Destino o modalidad de entrega").selectOption("guayaquil_urban");
   await expect(page.getByText("$4,00", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Abrir carrito rápido" }).click();
@@ -151,9 +131,7 @@ test("supports Cmd+K search, Ecuador shipping estimator, verified reviews/Q&A, w
   await incBtn.click();
   await expect(drawer.getByText("$356,00").first()).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(
-    page.getByText("Envío bonificado por superar $300,00.")
-  ).toBeVisible();
+  await expect(page.getByText("Envío bonificado por superar $300,00.")).toBeVisible();
 
   // Remove RAM-32G from the slide-over drawer so subsequent E2E specs start clean.
   await page.getByRole("button", { name: "Abrir carrito rápido" }).click();

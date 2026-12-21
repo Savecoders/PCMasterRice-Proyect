@@ -10,7 +10,9 @@ async function scanWcag(page: Page, label: string) {
   expect(results.violations, `${label} WCAG 2.2 AA violations`).toEqual([]);
 }
 
-test("filters by brand, sort, and price range and renders structured PDP specs", async ({ page }) => {
+test("filters by brand, sort, and price range and renders structured PDP specs", async ({
+  page,
+}) => {
   await page.goto("/?brand=HyperX&sort=price_asc&minUsd=100&maxUsd=200#catalogo");
   await expect(page.getByText("HyperX Cloud III Wireless", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("ASUS Dual GeForce RTX 4060", { exact: true })).toHaveCount(0);
@@ -24,7 +26,9 @@ test("filters by brand, sort, and price range and renders structured PDP specs",
   await scanWcag(page, "Headset PDP");
 });
 
-test("builds a side-by-side comparison via the tray and highlights differences", async ({ page }) => {
+test("builds a side-by-side comparison via the tray and highlights differences", async ({
+  page,
+}) => {
   await page.goto("/?category=Audio+y+headsets#catalogo");
   const compareButtons = page.getByRole("button", { name: "Comparar", exact: true });
   await expect(compareButtons).toHaveCount(2);
@@ -47,7 +51,9 @@ test("builds a side-by-side comparison via the tray and highlights differences",
   await expect(page.getByText("53 mm dinámicos en ángulo", { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBeTruthy();
   await scanWcag(page, "Mobile compare table");
 
   await page.setViewportSize({ width: 1440, height: 900 });

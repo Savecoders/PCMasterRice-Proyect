@@ -19,13 +19,7 @@ import { ButtonLink } from "../shell/button-link";
 import { BundleShelf } from "../wishlists/components";
 import { CartForm, CheckoutForm } from "./forms";
 
-export function CartLines({
-  cart,
-  editable = false,
-}: {
-  cart: Cart;
-  editable?: boolean;
-}) {
+export function CartLines({ cart, editable = false }: { cart: Cart; editable?: boolean }) {
   return (
     <div className="space-y-5">
       <ul className="m-0 list-none divide-y divide-border p-0">
@@ -49,11 +43,7 @@ export function CartLines({
               </p>
             </div>
             {editable && (
-              <CartForm
-                sku={item.sku}
-                productName={item.name}
-                quantity={item.quantity}
-              />
+              <CartForm sku={item.sku} productName={item.name} quantity={item.quantity} />
             )}
           </li>
         ))}
@@ -104,7 +94,7 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
       try {
         shippingEstimate = await api(
           `/v1/shipping/estimate?zone=guayaquil_pickup&subtotalCents=${cart.totalCents}`,
-          shippingEstimateSchema
+          shippingEstimateSchema,
         );
       } catch {
         shippingEstimate = null;
@@ -125,12 +115,10 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
 
       {cart.items.length === 0 ? (
         <div className="rounded-[20px] border border-dashed border-hairline-strong bg-card px-6 py-16 text-center">
-          <h2 className="m-0 text-xl font-semibold text-foreground">
-            Tu carrito está vacío
-          </h2>
+          <h2 className="m-0 text-xl font-semibold text-foreground">Tu carrito está vacío</h2>
           <p className="mx-auto mt-2 mb-6 max-w-md text-sm text-muted-foreground">
-            Agrega tarjetas gráficas, procesadores o almacenamiento desde el
-            catálogo para iniciar tu pedido.
+            Agrega tarjetas gráficas, procesadores o almacenamiento desde el catálogo para iniciar
+            tu pedido.
           </p>
           <ButtonLink href="/" variant="pill" size="lg">
             Explorar catálogo
@@ -138,18 +126,12 @@ export async function CartView({ checkout = false }: { checkout?: boolean }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.55fr_1fr]">
-          <Card
-            variant="default"
-            className="rounded-[20px] p-6 shadow-(--shadow-subtle-2) sm:p-7"
-          >
+          <Card variant="default" className="rounded-[20px] p-6 shadow-(--shadow-subtle-2) sm:p-7">
             <CartLines cart={cart} editable={!checkout} />
           </Card>
 
           <aside className="space-y-5">
-            <Card
-              variant="instrument"
-              className="space-y-5 rounded-[20px] p-6 sm:p-7"
-            >
+            <Card variant="instrument" className="space-y-5 rounded-[20px] p-6 sm:p-7">
               <h2 className="m-0 text-xl font-semibold text-foreground">
                 {checkout
                   ? liveCheckout

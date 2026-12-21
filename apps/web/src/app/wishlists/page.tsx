@@ -6,11 +6,7 @@ import { Badge } from "@usalyt/ui/badge";
 import { Card } from "@usalyt/ui/card";
 import { api, errorMessage } from "../../lib/api";
 import { requireSubject } from "../../lib/auth";
-import {
-  money,
-  wishlistListSchema,
-  type Wishlist,
-} from "../../lib/contracts";
+import { money, wishlistListSchema, type Wishlist } from "../../lib/contracts";
 import { productVisual } from "../../features/catalog/media";
 import { AlertHeading } from "../../features/shell/alert-heading";
 import { ButtonLink } from "../../features/shell/button-link";
@@ -51,8 +47,8 @@ export default async function WishlistsPage() {
             Mis listas guardadas
           </h1>
           <p className="m-0 max-w-[58ch] text-sm leading-relaxed text-muted-foreground">
-            Agrupa componentes y periféricos por proyecto y lleva todas las
-            piezas disponibles al carrito en un solo paso.
+            Agrupa componentes y periféricos por proyecto y lleva todas las piezas disponibles al
+            carrito en un solo paso.
           </p>
         </div>
 
@@ -95,8 +91,8 @@ export default async function WishlistsPage() {
               Aún no creaste ninguna lista
             </h2>
             <p className="m-0 text-sm leading-relaxed text-muted-foreground">
-              Crea una lista arriba o guarda cualquier componente directamente
-              desde su ficha de producto.
+              Crea una lista arriba o guarda cualquier componente directamente desde su ficha de
+              producto.
             </p>
             <ButtonLink
               href="/#catalogo"
@@ -121,12 +117,8 @@ export default async function WishlistsPage() {
                     {wl.name}
                   </h2>
                   <p className="m-0 font-mono text-xs text-muted-foreground tabular-nums">
-                    {wl.items.length}{" "}
-                    {wl.items.length === 1 ? "producto" : "productos"} · Total
-                    estimado:{" "}
-                    <strong className="text-foreground">
-                      {money(wl.totalCents)}
-                    </strong>
+                    {wl.items.length} {wl.items.length === 1 ? "producto" : "productos"} · Total
+                    estimado: <strong className="text-foreground">{money(wl.totalCents)}</strong>
                   </p>
                 </div>
 
@@ -139,17 +131,12 @@ export default async function WishlistsPage() {
 
               {wl.items.length === 0 ? (
                 <p className="m-0 text-sm text-muted-foreground">
-                  Esta lista está vacía. Agrega productos desde cualquier ficha
-                  del catálogo.
+                  Esta lista está vacía. Agrega productos desde cualquier ficha del catálogo.
                 </p>
               ) : (
                 <ul className="m-0 list-none divide-y divide-border p-0">
                   {wl.items.map((item) => {
-                    const visual = productVisual(
-                      item.sku,
-                      item.category,
-                      item.name
-                    );
+                    const visual = productVisual(item.sku, item.category, item.name);
                     return (
                       <li
                         key={item.sku}
@@ -184,10 +171,7 @@ export default async function WishlistsPage() {
                                   {item.availableQty} disponibles
                                 </Badge>
                               ) : (
-                                <Badge
-                                  variant="signal-teal"
-                                  className="font-mono text-[11px]"
-                                >
+                                <Badge variant="signal-teal" className="font-mono text-[11px]">
                                   Sin stock
                                 </Badge>
                               )}

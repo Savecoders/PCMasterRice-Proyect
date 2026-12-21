@@ -20,10 +20,7 @@ export function AppShell({
 
   if (isAuthRoute) {
     return (
-      <main
-        id="main"
-        className="flex min-h-dvh w-full flex-1 flex-col bg-(--surface-auth-canvas)"
-      >
+      <main id="main" className="flex min-h-dvh w-full flex-1 flex-col bg-(--surface-auth-canvas)">
         {children}
       </main>
     );

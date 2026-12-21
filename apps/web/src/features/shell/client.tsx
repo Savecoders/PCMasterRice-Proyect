@@ -10,13 +10,11 @@ import { CartDrawer } from "./cart-drawer";
 import { CommandSearch } from "./command-search";
 import { CartIcon, UserIcon } from "./icons";
 
-const useMenu = create<{ open: boolean; toggle: () => void; close: () => void }>(
-  (set) => ({
-    open: false,
-    toggle: () => set((state) => ({ open: !state.open })),
-    close: () => set({ open: false }),
-  })
-);
+const useMenu = create<{ open: boolean; toggle: () => void; close: () => void }>((set) => ({
+  open: false,
+  toggle: () => set((state) => ({ open: !state.open })),
+  close: () => set({ open: false }),
+}));
 
 const navItems = [
   { href: "/#catalogo", match: "/", label: "CATÁLOGO", prefetch: undefined },
@@ -48,10 +46,7 @@ export function Navigation() {
           return (
             <Fragment key={item.href}>
               {index > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="h-1 w-1 rounded-full bg-hairline-graphite"
-                />
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-hairline-graphite" />
               )}
               <Link
                 href={item.href}
@@ -191,7 +186,7 @@ export function Vitals() {
   useEffect(() => {
     const record = (metric: Metric) => {
       document.documentElement.dataset[`vital${metric.name}`] = String(
-        Math.round(metric.value * 1000) / 1000
+        Math.round(metric.value * 1000) / 1000,
       );
     };
     onLCP(record, { reportAllChanges: true });

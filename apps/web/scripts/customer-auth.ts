@@ -1,4 +1,14 @@
-import { constants, closeSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, unlinkSync, rmdirSync } from "node:fs";
+import {
+  constants,
+  closeSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  unlinkSync,
+  rmdirSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -19,7 +29,12 @@ function openPrivateDatabase(path: string) {
   const handle = openSync(path, constants.O_RDWR | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
   try {
     const file = fstatSync(handle);
-    if (!file.isFile() || (file.mode & 0o077) !== 0 || file.uid !== parent.uid || file.nlink !== 1) {
+    if (
+      !file.isFile() ||
+      (file.mode & 0o077) !== 0 ||
+      file.uid !== parent.uid ||
+      file.nlink !== 1
+    ) {
       throw new Error("The local authentication database must be private");
     }
   } finally {
@@ -28,7 +43,10 @@ function openPrivateDatabase(path: string) {
   return new DatabaseSync(path);
 }
 
-export async function startCustomerAuth(databasePath: string, env: Readonly<Record<string, string | undefined>> = process.env) {
+export async function startCustomerAuth(
+  databasePath: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+) {
   const { origin, secret } = localAuthConfig(env);
   const host = new URL(origin).host;
   const { google, linkedin, facebook } = socialMode(env) ? socialAuthConfig(env).credentials : {};
@@ -48,22 +66,35 @@ export async function startCustomerAuth(databasePath: string, env: Readonly<Reco
       session: { expiresIn: 3600, updateAge: 3600, cookieCache: { enabled: false } },
       logger: { disabled: true },
       telemetry: { enabled: false },
-      rateLimit: { enabled: true, window: 10, max: 30, customRules: {
-        "/sign-in/email": { window: 10, max: 10 },
-        "/sign-up/email": { window: 60, max: 10 },
-      } },
+      rateLimit: {
+        enabled: true,
+        window: 10,
+        max: 30,
+        customRules: {
+          "/sign-in/email": { window: 10, max: 10 },
+          "/sign-up/email": { window: 60, max: 10 },
+        },
+      },
       socialProviders: {
         google: google && {
           ...google,
-          mapProfileToUser: profile => ({ email: socialEmail("google", profile.sub), name: "Google", image: undefined }),
+          mapProfileToUser: (profile) => ({
+            email: socialEmail("google", profile.sub),
+            name: "Google",
+            image: undefined,
+          }),
         },
         linkedin: linkedin && {
           ...linkedin,
-          mapProfileToUser: profile => ({ email: socialEmail("linkedin", profile.sub), name: "LinkedIn", image: undefined }),
+          mapProfileToUser: (profile) => ({
+            email: socialEmail("linkedin", profile.sub),
+            name: "LinkedIn",
+            image: undefined,
+          }),
         },
         facebook: facebook && {
           ...facebook,
-          mapProfileToUser: profile => ({
+          mapProfileToUser: (profile) => ({
             email: socialEmail("facebook", "sub" in profile ? profile.sub : profile.id),
             name: "Facebook",
             image: undefined,
@@ -97,7 +128,7 @@ export async function startCustomerAuth(databasePath: string, env: Readonly<Reco
       socketPath,
       async stop() {
         await new Promise<void>((resolve, reject) => {
-          server.close(error => error ? reject(error) : resolve());
+          server.close((error) => (error ? reject(error) : resolve()));
           server.closeAllConnections();
         });
         database.close();
@@ -106,7 +137,11 @@ export async function startCustomerAuth(databasePath: string, env: Readonly<Reco
     };
   } catch (error) {
     database.close();
-    try { unlinkSync(socketPath); } catch { /* Listen may not have created the socket. */ }
+    try {
+      unlinkSync(socketPath);
+    } catch {
+      /* Listen may not have created the socket. */
+    }
     rmdirSync(socketDir);
     throw error;
   }

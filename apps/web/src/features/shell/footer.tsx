@@ -29,12 +29,8 @@ export function SiteFooter() {
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {guarantees.map((item) => (
             <div key={item.title} className="space-y-1">
-              <p className="m-0 text-sm font-semibold text-foreground">
-                {item.title}
-              </p>
-              <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-                {item.detail}
-              </p>
+              <p className="m-0 text-sm font-semibold text-foreground">{item.title}</p>
+              <p className="m-0 text-xs leading-relaxed text-muted-foreground">{item.detail}</p>
             </div>
           ))}
         </div>
@@ -47,8 +43,8 @@ export function SiteFooter() {
               pcmasterpiece
             </span>
             <p className="m-0 max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Componentes de hardware, periféricos y ensamblaje de computadoras
-              con visibilidad de stock en tiempo real.
+              Componentes de hardware, periféricos y ensamblaje de computadoras con visibilidad de
+              stock en tiempo real.
             </p>
           </div>
 

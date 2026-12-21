@@ -13,9 +13,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
     >
       <Alert variant="destructive" role="alert">
         <AlertHeading>Algo no salió como esperábamos</AlertHeading>
-        <AlertDescription>
-          No pudimos cargar esta página. Vuelve a intentarlo.
-        </AlertDescription>
+        <AlertDescription>No pudimos cargar esta página. Vuelve a intentarlo.</AlertDescription>
       </Alert>
       <Button variant="pill" size="md" onClick={reset}>
         Reintentar

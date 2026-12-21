@@ -3,9 +3,14 @@ import { demoAccounts } from "../src/lib/demo-accounts";
 
 type FixtureAccount = (typeof demoAccounts)[number]["subject"];
 
-export async function requestFixtureSignIn(page: Page, account: FixtureAccount, password: string, next = "/cart") {
+export async function requestFixtureSignIn(
+  page: Page,
+  account: FixtureAccount,
+  password: string,
+  next = "/cart",
+) {
   const origin = process.env.STOREFRONT_TEST_URL;
-  const identity = demoAccounts.find(candidate => candidate.subject === account);
+  const identity = demoAccounts.find((candidate) => candidate.subject === account);
   if (!origin || !identity) throw new Error("Use the disposable storefront runner.");
   return page.request.post("/api/auth/sign-in/email", {
     headers: { Origin: new URL(origin).origin },
@@ -13,7 +18,12 @@ export async function requestFixtureSignIn(page: Page, account: FixtureAccount, 
   });
 }
 
-export async function signInFixture(page: Page, account: FixtureAccount, password: string | undefined, next = "/cart") {
+export async function signInFixture(
+  page: Page,
+  account: FixtureAccount,
+  password: string | undefined,
+  next = "/cart",
+) {
   if (!password) throw new Error("Use the disposable storefront credentials.");
   const response = await requestFixtureSignIn(page, account, password, next);
   expect(response.status()).toBe(200);

@@ -39,11 +39,7 @@ function parseSelectedSlots(search: Search): Partial<Record<BuilderSlot, string>
   return slots;
 }
 
-export default async function BuilderPage({
-  searchParams,
-}: {
-  searchParams: Promise<Search>;
-}) {
+export default async function BuilderPage({ searchParams }: { searchParams: Promise<Search> }) {
   const search = await searchParams;
   let selectedSlots = parseSelectedSlots(search);
 
@@ -69,8 +65,7 @@ export default async function BuilderPage({
           if (known.has(sku)) filtered[slot] = sku;
         }
         selectedSlots = filtered;
-        droppedNotice =
-          "Omitimos uno o más códigos SKU de la URL que ya no están en el catálogo.";
+        droppedNotice = "Omitimos uno o más códigos SKU de la URL que ya no están en el catálogo.";
         evaluation = await api("/v1/builder/evaluate", builderEvaluationSchema, {
           method: "POST",
           body: { slots: selectedSlots },
@@ -97,8 +92,8 @@ export default async function BuilderPage({
             Armador guiado de PC
           </h1>
           <p className="m-0 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-            Selecciona cada componente por ranura. El servidor Go verifica compatibilidad de
-            socket, memoria DDR, formato de gabinete, consumo eléctrico y disponibilidad real en USD.
+            Selecciona cada componente por ranura. El servidor Go verifica compatibilidad de socket,
+            memoria DDR, formato de gabinete, consumo eléctrico y disponibilidad real en USD.
           </p>
         </div>
 

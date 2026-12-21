@@ -26,24 +26,18 @@ export type Search = Record<string, string | string[] | undefined>;
 const scalar = (value: string | string[] | undefined) =>
   typeof value === "string" ? value.trim() : "";
 
-const validSortSet = new Set<string>(
-  catalogSortOptions.map((option) => option.value)
-);
+const validSortSet = new Set<string>(catalogSortOptions.map((option) => option.value));
 
 function parseUsdToCents(raw: string): number | null {
   if (!raw || !/^\d{1,7}(?:\.\d{1,2})?$/.test(raw)) return null;
   const parsed = Math.round(Number(raw) * 100);
-  return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 100_000_000
-    ? parsed
-    : null;
+  return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 100_000_000 ? parsed : null;
 }
 
 function parseDirectCents(raw: string): number | null {
   if (!raw || !/^\d{1,9}$/.test(raw)) return null;
   const parsed = Number(raw);
-  return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 100_000_000
-    ? parsed
-    : null;
+  return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 100_000_000 ? parsed : null;
 }
 
 export function formatRestockDate(iso: string) {
@@ -55,25 +49,17 @@ export function formatRestockDate(iso: string) {
 
 export function Availability({ product }: { product: Product }) {
   const variant =
-    product.availableQty > 0
-      ? "pulse-green"
-      : product.restockEta
-        ? "signal-teal"
-        : "neutral";
+    product.availableQty > 0 ? "pulse-green" : product.restockEta ? "signal-teal" : "neutral";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Badge variant={variant} className="font-mono text-[11px] tabular-nums">
-        {product.availableQty > 0
-          ? `${product.availableQty} disponibles`
-          : "Sin stock"}
+        {product.availableQty > 0 ? `${product.availableQty} disponibles` : "Sin stock"}
       </Badge>
       {product.restockEta && (
         <p className="m-0 font-mono text-xs text-muted-foreground">
           Reposición estimada:{" "}
-          <time dateTime={product.restockEta}>
-            {formatRestockDate(product.restockEta)}
-          </time>
+          <time dateTime={product.restockEta}>{formatRestockDate(product.restockEta)}</time>
         </p>
       )}
     </div>
@@ -126,8 +112,7 @@ export async function Catalog({ search }: { search: Search }) {
   const maxUsdCents = parseUsdToCents(maxUsdRaw);
   const minCents = minUsdCents ?? parseDirectCents(minPriceRaw);
   const maxCents = maxUsdCents ?? parseDirectCents(maxPriceRaw);
-  const priceRangeInvalid =
-    minCents !== null && maxCents !== null && minCents > maxCents;
+  const priceRangeInvalid = minCents !== null && maxCents !== null && minCents > maxCents;
 
   const page = Math.max(1, Math.min(10000, Number(scalar(search.page)) || 1));
 
@@ -179,30 +164,22 @@ export async function Catalog({ search }: { search: Search }) {
 
   const hasFilters = Boolean(
     currentQuery ||
-      currentCategory ||
-      currentBrand ||
-      currentSort ||
-      onlyAvailable ||
-      minUsdRaw ||
-      maxUsdRaw ||
-      minPriceRaw ||
-      maxPriceRaw ||
-      minCents !== null ||
-      maxCents !== null
+    currentCategory ||
+    currentBrand ||
+    currentSort ||
+    onlyAvailable ||
+    minUsdRaw ||
+    maxUsdRaw ||
+    minPriceRaw ||
+    maxPriceRaw ||
+    minCents !== null ||
+    maxCents !== null,
   );
 
   const minUsdValue =
-    minUsdCents !== null
-      ? minUsdRaw
-      : minCents !== null
-        ? String(minCents / 100)
-        : "";
+    minUsdCents !== null ? minUsdRaw : minCents !== null ? String(minCents / 100) : "";
   const maxUsdValue =
-    maxUsdCents !== null
-      ? maxUsdRaw
-      : maxCents !== null
-        ? String(maxCents / 100)
-        : "";
+    maxUsdCents !== null ? maxUsdRaw : maxCents !== null ? String(maxCents / 100) : "";
 
   const selectClass =
     "h-10 w-full rounded-full border border-input bg-background px-4 text-sm text-foreground transition-colors";
@@ -213,10 +190,7 @@ export async function Catalog({ search }: { search: Search }) {
         <form method="get" action="/" className="space-y-3">
           <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[1.6fr_1fr_1fr_auto]">
             <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="catalog-search"
-                className="text-xs font-medium text-muted-foreground"
-              >
+              <Label htmlFor="catalog-search" className="text-xs font-medium text-muted-foreground">
                 Buscar productos
               </Label>
               <Input
@@ -254,10 +228,7 @@ export async function Catalog({ search }: { search: Search }) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="catalog-brand"
-                className="text-xs font-medium text-muted-foreground"
-              >
+              <Label htmlFor="catalog-brand" className="text-xs font-medium text-muted-foreground">
                 Marca
               </Label>
               <select
@@ -294,10 +265,7 @@ export async function Catalog({ search }: { search: Search }) {
 
           <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.75fr_0.75fr_auto]">
             <div className="flex flex-col gap-1.5">
-              <Label
-                htmlFor="catalog-sort"
-                className="text-xs font-medium text-muted-foreground"
-              >
+              <Label htmlFor="catalog-sort" className="text-xs font-medium text-muted-foreground">
                 Ordenar por
               </Label>
               <select
@@ -432,12 +400,10 @@ export async function Catalog({ search }: { search: Search }) {
 
       {catalog.items.length === 0 ? (
         <div className="rounded-[20px] border border-dashed border-hairline-strong bg-card px-6 py-14 text-center">
-          <h3 className="m-0 text-lg font-semibold text-foreground">
-            No encontramos productos
-          </h3>
+          <h3 className="m-0 text-lg font-semibold text-foreground">No encontramos productos</h3>
           <p className="mx-auto mt-2 mb-6 max-w-md text-sm text-muted-foreground">
-            Prueba otra búsqueda o quita alguno de los filtros activos para ver
-            todo el catálogo disponible.
+            Prueba otra búsqueda o quita alguno de los filtros activos para ver todo el catálogo
+            disponible.
           </p>
           <ButtonLink href="/#catalogo" variant="pill" size="md">
             Restablecer filtros
@@ -446,11 +412,7 @@ export async function Catalog({ search }: { search: Search }) {
       ) : (
         <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.items.map((product) => {
-            const visual = productVisual(
-              product.sku,
-              product.category,
-              product.name
-            );
+            const visual = productVisual(product.sku, product.category, product.name);
             const highlights = previewSpecs(product);
             return (
               <li key={product.sku} className="min-w-0">
@@ -526,11 +488,7 @@ export async function Catalog({ search }: { search: Search }) {
                         </Link>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <CompareToggleButton
-                          sku={product.sku}
-                          name={product.name}
-                          compact
-                        />
+                        <CompareToggleButton sku={product.sku} name={product.name} compact />
                       </div>
                     </div>
                   </div>
@@ -542,10 +500,7 @@ export async function Catalog({ search }: { search: Search }) {
       )}
 
       {(catalog.page > 1 || catalog.hasMore) && (
-        <nav
-          aria-label="Paginación"
-          className="flex items-center justify-center gap-3 pt-2"
-        >
+        <nav aria-label="Paginación" className="flex items-center justify-center gap-3 pt-2">
           {catalog.page > 1 && (
             <ButtonLink
               href={buildUiParams({ page: catalog.page - 1 })}

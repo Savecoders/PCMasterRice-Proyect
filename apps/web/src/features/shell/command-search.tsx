@@ -95,8 +95,7 @@ export function CommandSearch() {
           <DialogHeader className="sr-only">
             <DialogTitle>Búsqueda rápida del catálogo</DialogTitle>
             <DialogDescription>
-              Filtra componentes, headsets, periféricos y monitores servidos
-              desde Go.
+              Filtra componentes, headsets, periféricos y monitores servidos desde Go.
             </DialogDescription>
           </DialogHeader>
 
@@ -119,9 +118,7 @@ export function CommandSearch() {
                     <CommandItem
                       key={product.sku}
                       value={`${product.sku} ${product.name}`}
-                      onSelect={() =>
-                        navigate(`/products/${encodeURIComponent(product.sku)}`)
-                      }
+                      onSelect={() => navigate(`/products/${encodeURIComponent(product.sku)}`)}
                       className="flex cursor-pointer items-center justify-between gap-3 py-2.5"
                     >
                       <div className="min-w-0">
@@ -129,22 +126,15 @@ export function CommandSearch() {
                           {product.name}
                         </p>
                         <p className="m-0 font-mono text-[11px] text-muted-foreground uppercase">
-                          {product.brand || "PcMasterPiece"} · {product.category}{" "}
-                          · {product.sku}
+                          {product.brand || "PcMasterPiece"} · {product.category} · {product.sku}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <Badge
-                          variant={
-                            product.availableQty > 0
-                              ? "pulse-green"
-                              : "signal-teal"
-                          }
+                          variant={product.availableQty > 0 ? "pulse-green" : "signal-teal"}
                           className="font-mono text-[11px] tabular-nums"
                         >
-                          {product.availableQty > 0
-                            ? `${product.availableQty} uds.`
-                            : "Sin stock"}
+                          {product.availableQty > 0 ? `${product.availableQty} uds.` : "Sin stock"}
                         </Badge>
                         <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
                           {money(product.priceCents)}

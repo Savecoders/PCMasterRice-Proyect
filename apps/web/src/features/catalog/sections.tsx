@@ -8,11 +8,7 @@ import {
   CheckIcon,
   WrenchIcon,
 } from "../shell/icons";
-import {
-  categoryVisual,
-  heroHardwareVisual,
-  tileGunmetalGpuVisual,
-} from "./media";
+import { categoryVisual, heroHardwareVisual, tileGunmetalGpuVisual } from "./media";
 
 const categoryTiles = [
   {
@@ -42,8 +38,7 @@ const categoryTiles = [
   {
     category: "Monitores",
     title: "Monitores",
-    summary:
-      "Paneles IPS QHD de alta tasa de refresco calibrados para trabajo y juego fluido.",
+    summary: "Paneles IPS QHD de alta tasa de refresco calibrados para trabajo y juego fluido.",
   },
   {
     category: "Gadgets y accesorios",
@@ -63,8 +58,7 @@ const operationalLedger = [
   {
     metric: "AM5 · PCIe",
     title: "Alternativos inmediatos",
-    detail:
-      "Si una pieza se agota, exploras opciones compatibles sin frenar tu armado.",
+    detail: "Si una pieza se agota, exploras opciones compatibles sin frenar tu armado.",
   },
   {
     metric: "+7.000 / año",
@@ -75,8 +69,7 @@ const operationalLedger = [
   {
     metric: "USD verificado",
     title: "Importes transparentes",
-    detail:
-      "Totales confirmados en dólares sin sorpresas antes de finalizar tu pedido.",
+    detail: "Totales confirmados en dólares sin sorpresas antes de finalizar tu pedido.",
   },
 ];
 
@@ -138,8 +131,7 @@ export function StoreHero() {
               DE PRECISIÓN
             </h1>
             <p className="m-0 max-w-[46ch] font-mono text-xs leading-relaxed text-(--ink-on-mint-muted)">
-              +2.800 SKUs · Stock verificado en USD · Despacho nacional desde
-              Guayaquil.
+              +2.800 SKUs · Stock verificado en USD · Despacho nacional desde Guayaquil.
             </p>
           </div>
 
@@ -184,10 +176,7 @@ export function StoreHero() {
               <p className="m-0 font-mono text-base leading-snug text-(--ink-on-dark)">
                 Armado a medida
               </p>
-              <span
-                aria-hidden="true"
-                className="block h-px w-full bg-white/15"
-              />
+              <span aria-hidden="true" className="block h-px w-full bg-white/15" />
             </div>
 
             <div>
@@ -223,8 +212,8 @@ export function StoreHero() {
 
             <div className="relative z-10 space-y-2.5 pt-8">
               <p className="m-0 font-mono text-xs leading-relaxed text-(--ink-on-dark)">
-                Sin stock fantasma ni demoras ocultas: existencias reales en USD
-                y reposición con fecha clara.
+                Sin stock fantasma ni demoras ocultas: existencias reales en USD y reposición con
+                fecha clara.
               </p>
               <p className="m-0 font-mono text-sm font-semibold tracking-[0.06em] text-white uppercase">
                 #STOCK REAL
@@ -239,11 +228,7 @@ export function StoreHero() {
 
 export function CategoryBento() {
   return (
-    <section
-      id="categorias"
-      aria-labelledby="categorias-heading"
-      className="mt-16 space-y-6"
-    >
+    <section id="categorias" aria-labelledby="categorias-heading" className="mt-16 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h2
           id="categorias-heading"
@@ -318,19 +303,12 @@ export function EngineeringValueStrip() {
 
       <div className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
         {operationalLedger.map((entry) => (
-          <div
-            key={entry.metric}
-            className="space-y-2 py-6 sm:px-5 sm:first:pl-0 lg:last:pr-0"
-          >
+          <div key={entry.metric} className="space-y-2 py-6 sm:px-5 sm:first:pl-0 lg:last:pr-0">
             <p className="m-0 font-mono text-lg font-semibold tracking-[-0.02em] text-foreground tabular-nums">
               {entry.metric}
             </p>
-            <h3 className="m-0 text-sm font-semibold text-foreground">
-              {entry.title}
-            </h3>
-            <p className="m-0 text-sm leading-relaxed text-muted-foreground">
-              {entry.detail}
-            </p>
+            <h3 className="m-0 text-sm font-semibold text-foreground">{entry.title}</h3>
+            <p className="m-0 text-sm leading-relaxed text-muted-foreground">{entry.detail}</p>
           </div>
         ))}
       </div>
@@ -340,11 +318,7 @@ export function EngineeringValueStrip() {
 
 export function AssemblyEditorialBanner() {
   return (
-    <section
-      id="ensamblaje"
-      aria-labelledby="ensamblaje-heading"
-      className="mt-16"
-    >
+    <section id="ensamblaje" aria-labelledby="ensamblaje-heading" className="mt-16">
       <div className="bg-gunmetal-gradient overflow-hidden rounded-[24px] p-7 text-(--ink-on-dark) sm:p-10 lg:p-12">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.2fr_0.8fr]">
           <div className="space-y-5">
@@ -355,9 +329,9 @@ export function AssemblyEditorialBanner() {
               Ensamblaje profesional con reserva dedicada de componentes.
             </h2>
             <p className="m-0 max-w-[54ch] text-sm leading-relaxed text-(--ink-on-dark-muted) sm:text-base">
-              El equipo técnico de PcMasterPiece valida compatibilidad térmica,
-              potencia de fuente y pruebas de estabilidad antes de despachar tu
-              equipo desde Guayaquil a cualquier ciudad del país.
+              El equipo técnico de PcMasterPiece valida compatibilidad térmica, potencia de fuente y
+              pruebas de estabilidad antes de despachar tu equipo desde Guayaquil a cualquier ciudad
+              del país.
             </p>
 
             <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 text-sm text-(--ink-on-dark) sm:grid-cols-2">

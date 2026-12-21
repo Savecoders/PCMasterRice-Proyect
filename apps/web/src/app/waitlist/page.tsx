@@ -6,11 +6,7 @@ import { Badge } from "@usalyt/ui/badge";
 import { Card } from "@usalyt/ui/card";
 import { api, errorMessage } from "../../lib/api";
 import { requireSubject } from "../../lib/auth";
-import {
-  money,
-  waitlistListSchema,
-  type WaitlistSubscription,
-} from "../../lib/contracts";
+import { money, waitlistListSchema, type WaitlistSubscription } from "../../lib/contracts";
 import { formatRestockDate } from "../../features/catalog/catalog";
 import { productVisual } from "../../features/catalog/media";
 import { AlertHeading } from "../../features/shell/alert-heading";
@@ -48,8 +44,8 @@ export default async function WaitlistPage() {
             Lista de espera FIFO
           </h1>
           <p className="m-0 max-w-[58ch] text-sm leading-relaxed text-muted-foreground">
-            Cada suscripción reserva tu orden de llegada en Go para recibir
-            prioridad cuando vuelva el stock del producto.
+            Cada suscripción reserva tu orden de llegada en Go para recibir prioridad cuando vuelva
+            el stock del producto.
           </p>
         </div>
 
@@ -89,8 +85,8 @@ export default async function WaitlistPage() {
               No tienes avisos activos por ahora
             </h2>
             <p className="m-0 text-sm leading-relaxed text-muted-foreground">
-              Cuando un componente o periférico esté sin stock, usa el botón
-              «Avísame cuando vuelva» en su ficha para asegurar tu turno FIFO.
+              Cuando un componente o periférico esté sin stock, usa el botón «Avísame cuando vuelva»
+              en su ficha para asegurar tu turno FIFO.
             </p>
             <div className="pt-1">
               <ButtonLink
@@ -107,11 +103,7 @@ export default async function WaitlistPage() {
       ) : (
         <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0">
           {items.map((item) => {
-            const visual = productVisual(
-              item.sku,
-              item.category,
-              item.productName
-            );
+            const visual = productVisual(item.sku, item.category, item.productName);
             return (
               <li key={item.sku}>
                 <Card className="rounded-[20px] border border-border bg-card p-5 shadow-(--shadow-subtle-2)">
@@ -129,8 +121,7 @@ export default async function WaitlistPage() {
 
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <p className="m-0 font-mono text-[11px] tracking-[0.06em] text-muted-foreground uppercase">
-                          {item.brand || "PcMasterPiece"} · {item.category} ·{" "}
-                          {item.sku}
+                          {item.brand || "PcMasterPiece"} · {item.category} · {item.sku}
                         </p>
                         <h2 className="m-0 text-lg leading-snug font-semibold tracking-[-0.02em] text-foreground">
                           <Link
@@ -148,12 +139,8 @@ export default async function WaitlistPage() {
                             Turno #{item.position} de {item.queueLength}
                           </Badge>
                           {item.restockEta ? (
-                            <Badge
-                              variant="signal-teal"
-                              className="font-mono text-[11px]"
-                            >
-                              Reposición estimada:{" "}
-                              {formatRestockDate(item.restockEta)}
+                            <Badge variant="signal-teal" className="font-mono text-[11px]">
+                              Reposición estimada: {formatRestockDate(item.restockEta)}
                             </Badge>
                           ) : (
                             <Badge variant="outline" className="font-mono text-[11px]">
@@ -176,10 +163,7 @@ export default async function WaitlistPage() {
                         >
                           Ver ficha
                         </Link>
-                        <LeaveWaitlistButton
-                          sku={item.sku}
-                          productName={item.productName}
-                        />
+                        <LeaveWaitlistButton sku={item.sku} productName={item.productName} />
                       </div>
                     </div>
                   </div>

@@ -7,24 +7,16 @@ import { Card } from "@usalyt/ui/card";
 import { Separator } from "@usalyt/ui/separator";
 import { api, CommerceError, errorMessage } from "../../lib/api";
 import { requireSubject } from "../../lib/auth";
-import {
-  money,
-  orderSchema,
-  statusLabels,
-  type Order,
-} from "../../lib/contracts";
+import { money, orderSchema, statusLabels, type Order } from "../../lib/contracts";
 import { AlertHeading } from "../shell/alert-heading";
 import { ButtonLink } from "../shell/button-link";
 import { RefreshOrders } from "./refresh";
 
 const explanation: Record<Order["status"], string> = {
-  PAYMENT_PROCESSING:
-    "El pedido se ha creado. Este entorno no procesa pagos reales.",
-  PAID_PENDING_FULFILLMENT:
-    "El pago está registrado; la preparación sigue pendiente.",
+  PAYMENT_PROCESSING: "El pedido se ha creado. Este entorno no procesa pagos reales.",
+  PAID_PENDING_FULFILLMENT: "El pago está registrado; la preparación sigue pendiente.",
   CONFIRMED: "El pedido está confirmado.",
-  OUT_OF_STOCK_COMPENSATED:
-    "No hay stock. El pedido figura como compensado.",
+  OUT_OF_STOCK_COMPENSATED: "No hay stock. El pedido figura como compensado.",
 };
 
 const statusBadgeVariant: Record<
@@ -46,10 +38,7 @@ const statusStepIndex: Record<Order["status"], number> = {
 
 function OrderProgress({ status }: { status: Order["status"] }) {
   const current = statusStepIndex[status];
-  const finalLabel =
-    status === "OUT_OF_STOCK_COMPENSATED"
-      ? "Compensado sin stock"
-      : "Confirmado";
+  const finalLabel = status === "OUT_OF_STOCK_COMPENSATED" ? "Compensado sin stock" : "Confirmado";
   const steps = ["Pago en proceso", "Pendiente de preparación", finalLabel];
 
   return (
@@ -59,8 +48,7 @@ function OrderProgress({ status }: { status: Order["status"] }) {
     >
       {steps.map((label, index) => {
         const reached = index <= current;
-        const compensated =
-          index === 2 && status === "OUT_OF_STOCK_COMPENSATED";
+        const compensated = index === 2 && status === "OUT_OF_STOCK_COMPENSATED";
         return (
           <li
             key={label}
@@ -142,12 +130,9 @@ export async function Orders({ id }: { id?: string }) {
 
       {orders.length === 0 ? (
         <div className="rounded-[20px] border border-dashed border-hairline-strong bg-card px-6 py-16 text-center">
-          <h2 className="m-0 text-xl font-semibold text-foreground">
-            Aún no tienes pedidos
-          </h2>
+          <h2 className="m-0 text-xl font-semibold text-foreground">Aún no tienes pedidos</h2>
           <p className="mx-auto mt-2 mb-6 max-w-md text-sm text-muted-foreground">
-            Cuando crees un pedido de prueba desde el carrito podrás seguir sus
-            estados aquí.
+            Cuando crees un pedido de prueba desde el carrito podrás seguir sus estados aquí.
           </p>
           <ButtonLink href="/" variant="pill" size="lg">
             Explorar catálogo
@@ -194,9 +179,7 @@ export async function Orders({ id }: { id?: string }) {
                           key={item.sku}
                           className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                         >
-                          <span className="font-medium text-foreground">
-                            {item.name}
-                          </span>
+                          <span className="font-medium text-foreground">{item.name}</span>
                           <span className="font-mono text-xs text-muted-foreground tabular-nums">
                             {item.quantity} × {money(item.unitPriceCents)}
                           </span>
@@ -218,8 +201,8 @@ export async function Orders({ id }: { id?: string }) {
                           </Badge>
                         </div>
                         <p className="m-0 text-xs text-muted-foreground">
-                          Presenta esta referencia en nuestro taller de Guayaquil o
-                          al coordinar soporte técnico por correo.
+                          Presenta esta referencia en nuestro taller de Guayaquil o al coordinar
+                          soporte técnico por correo.
                         </p>
                         <ul className="m-0 list-none space-y-2 p-0">
                           {order.items.map((item) => {

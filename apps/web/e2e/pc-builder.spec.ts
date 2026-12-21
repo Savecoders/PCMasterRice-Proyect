@@ -14,7 +14,9 @@ async function scanWcag(page: Page, label: string) {
 test("detects incompatibilities, swaps out-of-stock alternatives, and adds a valid build to cart", async ({
   page,
 }) => {
-  await page.goto("/builder?cpu=CPU-7600&motherboard=MB-B760M&ram=RAM-32G&gpu=GPU-4070&psu=PSU-450");
+  await page.goto(
+    "/builder?cpu=CPU-7600&motherboard=MB-B760M&ram=RAM-32G&gpu=GPU-4070&psu=PSU-450",
+  );
 
   await expect(page.getByRole("heading", { name: "Armador guiado de PC" })).toBeVisible();
   await expect(page.getByText("Socket incompatible", { exact: true })).toBeVisible();
@@ -27,16 +29,25 @@ test("detects incompatibilities, swaps out-of-stock alternatives, and adds a val
   await scanWcag(page, "Incompatible builder desktop");
 
   // Resolve socket/DDR, PSU wattage, and out-of-stock GPU using 1-click Go alternative buttons.
-  await page.getByRole("button", { name: /Cambiar a MSI PRO B650M-A WiFi/ }).first().click();
+  await page
+    .getByRole("button", { name: /Cambiar a MSI PRO B650M-A WiFi/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/motherboard=MB-B650M/);
   await expect(page.getByText("Socket incompatible", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Memoria DDR incompatible", { exact: true })).toHaveCount(0);
 
-  await page.getByRole("button", { name: /Cambiar a Seasonic Focus GX-650/ }).first().click();
+  await page
+    .getByRole("button", { name: /Cambiar a Seasonic Focus GX-650/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/psu=PSU-650/);
   await expect(page.getByText("Fuente insuficiente", { exact: true })).toHaveCount(0);
 
-  await page.getByRole("button", { name: /Cambiar a ASUS Dual GeForce RTX 4060/ }).first().click();
+  await page
+    .getByRole("button", { name: /Cambiar a ASUS Dual GeForce RTX 4060/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/gpu=GPU-4060/);
   await expect(page.getByText("Sin stock inmediato", { exact: true })).toHaveCount(0);
 
@@ -55,7 +66,7 @@ test("detects incompatibilities, swaps out-of-stock alternatives, and adds a val
     "/builder?cpu=CPU-7600&motherboard=MB-B650M&ram=RAM-32G&gpu=GPU-4060&storage=SSD-1TB&psu=PSU-650&case=CASE-4000D";
   await submitBtn.click();
   await expect(page).toHaveURL(
-    (url) => url.pathname === "/sign-in" && url.searchParams.get("next") === expectedBuildPath
+    (url) => url.pathname === "/sign-in" && url.searchParams.get("next") === expectedBuildPath,
   );
 
   // Sign in with the preserved return URL and add the entire validated build to Redis cart in one step.
@@ -70,7 +81,7 @@ test("detects incompatibilities, swaps out-of-stock alternatives, and adds a val
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(expectedBuildPath);
   expect(
-    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBeTruthy();
   await scanWcag(page, "Mobile builder");
 });

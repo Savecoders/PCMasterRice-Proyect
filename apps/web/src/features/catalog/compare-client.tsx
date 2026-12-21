@@ -9,12 +9,7 @@ import { Badge } from "@usalyt/ui/badge";
 import { Button } from "@usalyt/ui/button";
 import { Checkbox } from "@usalyt/ui/checkbox";
 import { Label } from "@usalyt/ui/label";
-import {
-  formatSpecLabel,
-  maxCompareSkus,
-  money,
-  type Product,
-} from "../../lib/contracts";
+import { formatSpecLabel, maxCompareSkus, money, type Product } from "../../lib/contracts";
 import { productVisual } from "./media";
 
 interface CompareEntry {
@@ -178,7 +173,7 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
           : "min-w-[352px]";
 
   const specKeys = Array.from(
-    new Set(products.flatMap((product) => Object.keys(product.specs)))
+    new Set(products.flatMap((product) => Object.keys(product.specs))),
   ).sort((a, b) => formatSpecLabel(a).localeCompare(formatSpecLabel(b), "es"));
 
   const rows = specKeys.map((key) => {
@@ -188,12 +183,9 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
   });
 
   const visibleRows = onlyDiffs ? rows.filter((row) => row.differs) : rows;
-  const priceDiffers =
-    products.length > 1 && new Set(products.map((p) => p.priceCents)).size > 1;
-  const brandDiffers =
-    products.length > 1 && new Set(products.map((p) => p.brand)).size > 1;
-  const categoryDiffers =
-    products.length > 1 && new Set(products.map((p) => p.category)).size > 1;
+  const priceDiffers = products.length > 1 && new Set(products.map((p) => p.priceCents)).size > 1;
+  const brandDiffers = products.length > 1 && new Set(products.map((p) => p.brand)).size > 1;
+  const categoryDiffers = products.length > 1 && new Set(products.map((p) => p.category)).size > 1;
 
   const removeHref = (sku: string) => {
     const remaining = products.filter((p) => p.sku !== sku).map((p) => p.sku);
@@ -229,9 +221,7 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
         aria-label="Tabla comparativa de especificaciones"
         className="overflow-x-auto rounded-[18px] border border-border bg-card"
       >
-        <table
-          className={`w-full table-fixed border-collapse text-left ${tableMinWidthClass}`}
-        >
+        <table className={`w-full table-fixed border-collapse text-left ${tableMinWidthClass}`}>
           <colgroup>
             <col className="w-[132px] sm:w-[200px]" />
             {products.map((product) => (
@@ -247,11 +237,7 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
                 Especificación
               </th>
               {products.map((product) => {
-                const visual = productVisual(
-                  product.sku,
-                  product.category,
-                  product.name
-                );
+                const visual = productVisual(product.sku, product.category, product.name);
                 return (
                   <th
                     key={product.sku}
@@ -312,7 +298,10 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
                   : "border-b border-border"
               }
             >
-              <th scope="row" className="px-5 py-3.5 font-mono text-xs font-semibold text-foreground uppercase">
+              <th
+                scope="row"
+                className="px-5 py-3.5 font-mono text-xs font-semibold text-foreground uppercase"
+              >
                 Precio (USD)
               </th>
               {products.map((product) => (
@@ -326,7 +315,10 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
             </tr>
 
             <tr className="border-b border-border">
-              <th scope="row" className="px-5 py-3.5 font-mono text-xs font-semibold text-foreground uppercase">
+              <th
+                scope="row"
+                className="px-5 py-3.5 font-mono text-xs font-semibold text-foreground uppercase"
+              >
                 Disponibilidad
               </th>
               {products.map((product) => (
@@ -359,16 +351,20 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
             {(!onlyDiffs || brandDiffers) && (
               <tr
                 className={
-                  brandDiffers
-                    ? "border-b border-border bg-secondary/45"
-                    : "border-b border-border"
+                  brandDiffers ? "border-b border-border bg-secondary/45" : "border-b border-border"
                 }
               >
-                <th scope="row" className="px-5 py-3 font-mono text-xs text-muted-foreground uppercase">
+                <th
+                  scope="row"
+                  className="px-5 py-3 font-mono text-xs text-muted-foreground uppercase"
+                >
                   Marca
                 </th>
                 {products.map((product) => (
-                  <td key={product.sku} className="border-l border-border px-5 py-3 text-sm text-foreground">
+                  <td
+                    key={product.sku}
+                    className="border-l border-border px-5 py-3 text-sm text-foreground"
+                  >
                     {product.brand || "—"}
                   </td>
                 ))}
@@ -383,11 +379,17 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
                     : "border-b border-border"
                 }
               >
-                <th scope="row" className="px-5 py-3 font-mono text-xs text-muted-foreground uppercase">
+                <th
+                  scope="row"
+                  className="px-5 py-3 font-mono text-xs text-muted-foreground uppercase"
+                >
                   Categoría
                 </th>
                 {products.map((product) => (
-                  <td key={product.sku} className="border-l border-border px-5 py-3 text-sm text-foreground">
+                  <td
+                    key={product.sku}
+                    className="border-l border-border px-5 py-3 text-sm text-foreground"
+                  >
                     {product.category}
                   </td>
                 ))}
@@ -403,7 +405,10 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
                     : "border-b border-border last:border-b-0"
                 }
               >
-                <th scope="row" className="px-3.5 py-3 font-mono text-[11px] break-words text-muted-foreground uppercase sm:px-5 sm:text-xs">
+                <th
+                  scope="row"
+                  className="px-3.5 py-3 font-mono text-[11px] break-words text-muted-foreground uppercase sm:px-5 sm:text-xs"
+                >
                   {row.label}
                 </th>
                 {row.values.map((value, index) => (

@@ -34,18 +34,9 @@ export function CartForm({
     <div className="flex flex-wrap items-end gap-3">
       <form action={action} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="sku" value={sku} />
-        {add && (
-          <input
-            type="hidden"
-            name="next"
-            value={`/products/${encodeURIComponent(sku)}`}
-          />
-        )}
+        {add && <input type="hidden" name="next" value={`/products/${encodeURIComponent(sku)}`} />}
         <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor={qtyId}
-            className="text-xs font-medium text-muted-foreground"
-          >
+          <label htmlFor={qtyId} className="text-xs font-medium text-muted-foreground">
             Cantidad
           </label>
           <div className="inline-flex items-center gap-1.5">
@@ -105,11 +96,7 @@ export function CartForm({
           disabled={busy}
           className={add ? "px-6" : "rounded-full px-4"}
         >
-          {pending
-            ? "Guardando…"
-            : add
-              ? "Agregar al carrito"
-              : "Actualizar carrito"}
+          {pending ? "Guardando…" : add ? "Agregar al carrito" : "Actualizar carrito"}
         </Button>
       </form>
 
@@ -158,10 +145,7 @@ export function CheckoutForm({
       <input type="hidden" name="revision" value={cart.revision} />
       <input type="hidden" name="expectedTotalCents" value={cart.totalCents} />
       <div className="space-y-1.5">
-        <label
-          htmlFor={billingId}
-          className="block text-xs font-medium text-muted-foreground"
-        >
+        <label htmlFor={billingId} className="block text-xs font-medium text-muted-foreground">
           Comprobante SRI (Ecuador)
         </label>
         <select
@@ -182,11 +166,7 @@ export function CheckoutForm({
         className="w-full"
         disabled={pending || cart.items.length === 0}
       >
-        {pending
-          ? "Creando…"
-          : liveCheckout
-            ? "Continuar al pago"
-            : "Crear pedido de prueba"}
+        {pending ? "Creando…" : liveCheckout ? "Continuar al pago" : "Crear pedido de prueba"}
       </Button>
       <output className="block text-sm font-medium text-coral-red-foreground">
         {state.message}

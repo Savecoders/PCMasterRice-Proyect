@@ -20,7 +20,12 @@ test("saves products to named wishlists, adds server-priced bundles to cart, and
   await expect(page.getByText("$453,15", { exact: true })).toBeVisible();
 
   // Sign in and save CPU-7600 into a new named wishlist right from the PDP.
-  await signIn(page, "demo-shopper", process.env.COMMERCE_DEMO_BUYER_PASSWORD, "/products/CPU-7600");
+  await signIn(
+    page,
+    "demo-shopper",
+    process.env.COMMERCE_DEMO_BUYER_PASSWORD,
+    "/products/CPU-7600",
+  );
   await page.getByLabel("Nombre de tu lista").fill("Setup escritorio 2026");
   await page.getByRole("button", { name: "Guardar en lista" }).click();
   await expect(page.getByText("Guardado en «Setup escritorio 2026».")).toBeVisible();
@@ -34,13 +39,15 @@ test("saves products to named wishlists, adds server-priced bundles to cart, and
 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
-    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBeTruthy();
   await scanWcag(page, "Mobile wishlists");
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page
-    .getByRole("button", { name: /Agregar disponibles al carrito \(1\) desde Setup escritorio 2026/ })
+    .getByRole("button", {
+      name: /Agregar disponibles al carrito \(1\) desde Setup escritorio 2026/,
+    })
     .click();
   await expect(page).toHaveURL(/\/cart$/);
   await expect(page.getByText("AMD Ryzen 5 7600", { exact: true }).first()).toBeVisible();

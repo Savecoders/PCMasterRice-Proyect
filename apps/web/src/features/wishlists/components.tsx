@@ -9,11 +9,7 @@ import { Button } from "@usalyt/ui/button";
 import { Card } from "@usalyt/ui/card";
 import { Input } from "@usalyt/ui/input";
 import { Label } from "@usalyt/ui/label";
-import {
-  money,
-  type Bundle,
-  type Wishlist,
-} from "../../lib/contracts";
+import { money, type Bundle, type Wishlist } from "../../lib/contracts";
 import { productVisual } from "../catalog/media";
 import {
   addBundleToCart,
@@ -85,14 +81,8 @@ export function WishlistCardActions({
   wishlistName: string;
   inStockCount: number;
 }) {
-  const [cartState, cartAction, adding] = useActionState(
-    addWishlistToCart,
-    initial
-  );
-  const [delState, delAction, deleting] = useActionState(
-    deleteWishlist,
-    initial
-  );
+  const [cartState, cartAction, adding] = useActionState(addWishlistToCart, initial);
+  const [delState, delAction, deleting] = useActionState(deleteWishlist, initial);
 
   return (
     <div className="space-y-2">
@@ -107,9 +97,7 @@ export function WishlistCardActions({
             aria-label={`Agregar disponibles al carrito (${inStockCount}) desde ${wishlistName}`}
             className="rounded-full font-mono text-[11px] uppercase"
           >
-            {adding
-              ? "Agregando..."
-              : `Agregar disponibles al carrito (${inStockCount})`}
+            {adding ? "Agregando..." : `Agregar disponibles al carrito (${inStockCount})`}
           </Button>
         </form>
         <form action={delAction}>
@@ -178,9 +166,7 @@ export function SaveToWishlistPanel({
   signedIn: boolean;
 }) {
   const [state, action, pending] = useActionState(saveSkuToWishlist, initial);
-  const alreadyIn = wishlists.filter((wl) =>
-    wl.items.some((item) => item.sku === sku)
-  );
+  const alreadyIn = wishlists.filter((wl) => wl.items.some((item) => item.sku === sku));
 
   return (
     <Card variant="subtle" className="rounded-[18px] p-5">
@@ -270,13 +256,8 @@ export function SaveToWishlistPanel({
 
         {state.message && (
           <output aria-live="polite" className="block">
-            <Alert
-              variant={state.ok ? "default" : "destructive"}
-              className="rounded-xl py-2"
-            >
-              <AlertDescription className="text-xs">
-                {state.message}
-              </AlertDescription>
+            <Alert variant={state.ok ? "default" : "destructive"} className="rounded-xl py-2">
+              <AlertDescription className="text-xs">{state.message}</AlertDescription>
             </Alert>
           </output>
         )}
@@ -285,13 +266,7 @@ export function SaveToWishlistPanel({
   );
 }
 
-function BundleCard({
-  bundle,
-  nextPath,
-}: {
-  bundle: Bundle;
-  nextPath: string;
-}) {
+function BundleCard({ bundle, nextPath }: { bundle: Bundle; nextPath: string }) {
   const [state, action, pending] = useActionState(addBundleToCart, initial);
 
   return (
@@ -310,9 +285,7 @@ function BundleCard({
           <h3 className="m-0 text-lg leading-snug font-semibold tracking-[-0.02em] text-foreground">
             {bundle.title}
           </h3>
-          <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-            {bundle.subtitle}
-          </p>
+          <p className="m-0 text-xs leading-relaxed text-muted-foreground">{bundle.subtitle}</p>
         </div>
 
         <ul className="m-0 space-y-2 p-0 list-none">
@@ -365,8 +338,8 @@ function BundleCard({
         </div>
 
         <p className="m-0 text-[11px] leading-snug text-muted-foreground">
-          Precio calculado en Go. El carrito agrega los {bundle.items.length} SKUs
-          verificados; el descuento promocional se liquida en Fase 4.
+          Precio calculado en Go. El carrito agrega los {bundle.items.length} SKUs verificados; el
+          descuento promocional se liquida en Fase 4.
         </p>
 
         <form action={action}>

@@ -6,11 +6,7 @@ import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Badge } from "@usalyt/ui/badge";
 import { Button } from "@usalyt/ui/button";
 import type { WaitlistSubscription } from "../../lib/contracts";
-import {
-  leaveWaitlist,
-  toggleWaitlist,
-  type WaitlistActionResult,
-} from "./actions";
+import { leaveWaitlist, toggleWaitlist, type WaitlistActionResult } from "./actions";
 
 export function ProductWaitlistPanel({
   sku,
@@ -55,8 +51,7 @@ export function ProductWaitlistPanel({
           <p className="m-0 text-sm text-foreground">
             Tienes prioridad en la cola de reposición:{" "}
             <strong className="font-mono tabular-nums">
-              Turno #{activeSubscription.position} de{" "}
-              {activeSubscription.queueLength}
+              Turno #{activeSubscription.position} de {activeSubscription.queueLength}
             </strong>
             .
           </p>
@@ -71,11 +66,7 @@ export function ProductWaitlistPanel({
             <form action={action}>
               <input type="hidden" name="intent" value="leave" />
               <input type="hidden" name="sku" value={sku} />
-              <input
-                type="hidden"
-                name="next"
-                value={`/products/${encodeURIComponent(sku)}`}
-              />
+              <input type="hidden" name="next" value={`/products/${encodeURIComponent(sku)}`} />
               <Button
                 type="submit"
                 variant="ghost"
@@ -92,8 +83,7 @@ export function ProductWaitlistPanel({
       ) : (
         <div className="space-y-3">
           <p className="m-0 text-sm leading-relaxed text-muted-foreground">
-            Anota tu cuenta en orden FIFO para recibir prioridad apenas ingrese
-            nueva mercadería.
+            Anota tu cuenta en orden FIFO para recibir prioridad apenas ingrese nueva mercadería.
           </p>
           <form action={action} className="space-y-2">
             <input type="hidden" name="intent" value="join" />
@@ -109,8 +99,7 @@ export function ProductWaitlistPanel({
             </Button>
             {!signedIn && (
               <p className="m-0 text-xs text-muted-foreground">
-                Te pediremos iniciar sesión y volverás automáticamente a este
-                producto.
+                Te pediremos iniciar sesión y volverás automáticamente a este producto.
               </p>
             )}
           </form>
@@ -119,13 +108,8 @@ export function ProductWaitlistPanel({
 
       {feedback && (
         <output className="block" aria-live="polite">
-          <Alert
-            variant={feedback.ok ? "default" : "destructive"}
-            className="rounded-xl py-2.5"
-          >
-            <AlertDescription className="text-xs">
-              {feedback.text}
-            </AlertDescription>
+          <Alert variant={feedback.ok ? "default" : "destructive"} className="rounded-xl py-2.5">
+            <AlertDescription className="text-xs">{feedback.text}</AlertDescription>
           </Alert>
         </output>
       )}
@@ -133,13 +117,7 @@ export function ProductWaitlistPanel({
   );
 }
 
-export function LeaveWaitlistButton({
-  sku,
-  productName,
-}: {
-  sku: string;
-  productName: string;
-}) {
+export function LeaveWaitlistButton({ sku, productName }: { sku: string; productName: string }) {
   const [state, action, pending] = useActionState(leaveWaitlist, {
     ok: false,
     message: "",

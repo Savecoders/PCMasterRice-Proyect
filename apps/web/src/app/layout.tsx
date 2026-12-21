@@ -15,9 +15,7 @@ export const metadata: Metadata = {
     "Hardware de precisión, componentes PC y ensamblaje profesional en Guayaquil con stock verificado en USD.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const header = (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-(--surface-paper)/95 backdrop-blur-md">
       <div className="mx-auto grid h-[68px] max-w-[1360px] grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6 lg:px-10">

@@ -35,10 +35,7 @@ import { productVisual } from "./media";
 export async function ProductDetail({ sku }: { sku: string }) {
   let product;
   try {
-    product = await api(
-      `/v1/catalog/${encodeURIComponent(sku)}`,
-      productSchema
-    );
+    product = await api(`/v1/catalog/${encodeURIComponent(sku)}`, productSchema);
   } catch (error) {
     if (error instanceof CommerceError && error.code === "not_found") {
       notFound();
@@ -67,10 +64,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
   };
 
   try {
-    const res = await api(
-      `/v1/bundles?sku=${encodeURIComponent(product.sku)}`,
-      bundleListSchema
-    );
+    const res = await api(`/v1/bundles?sku=${encodeURIComponent(product.sku)}`, bundleListSchema);
     relatedBundles = res.items;
   } catch {
     relatedBundles = [];
@@ -79,7 +73,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
   try {
     shippingEstimate = await api(
       `/v1/shipping/estimate?zone=guayaquil_pickup&subtotalCents=${product.priceCents}`,
-      shippingEstimateSchema
+      shippingEstimateSchema,
     );
   } catch {
     shippingEstimate = null;
@@ -89,7 +83,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
     community = await api(
       `/v1/catalog/${encodeURIComponent(product.sku)}/community`,
       productCommunitySchema,
-      subject ? { subject } : undefined
+      subject ? { subject } : undefined,
     );
   } catch {
     // Keep empty verified community fallback when Go community endpoint is unavailable.
@@ -107,7 +101,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
         waitlistSubscription = await api(
           `/v1/waitlist/${encodeURIComponent(product.sku)}`,
           waitlistSubscriptionSchema,
-          { subject }
+          { subject },
         );
       } catch {
         waitlistSubscription = null;
@@ -121,10 +115,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
     { label: "MARCA", value: product.brand || "PcMasterPiece", sub: product.category },
     {
       label: "DISPONIBILIDAD",
-      value:
-        product.availableQty > 0
-          ? `${product.availableQty} uds.`
-          : "Sin stock",
+      value: product.availableQty > 0 ? `${product.availableQty} uds.` : "Sin stock",
       sub: product.availableQty > 0 ? "Despacho inmediato" : "Agotado en bodega",
     },
     {
@@ -135,7 +126,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
     { label: "GARANTÍA", value: "1 año", sub: "Soporte PcMasterPiece" },
   ];
   const technicalSpecs = Object.entries(product.specs).sort(([a], [b]) =>
-    formatSpecLabel(a).localeCompare(formatSpecLabel(b), "es")
+    formatSpecLabel(a).localeCompare(formatSpecLabel(b), "es"),
   );
 
   return (
@@ -144,7 +135,10 @@ export async function ProductDetail({ sku }: { sku: string }) {
         aria-label="Ruta de navegación"
         className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground"
       >
-        <Link href="/" className="inline-flex min-h-8 items-center text-foreground no-underline hover:text-primary">
+        <Link
+          href="/"
+          className="inline-flex min-h-8 items-center text-foreground no-underline hover:text-primary"
+        >
           ← Catálogo
         </Link>
         <span aria-hidden="true">/</span>
@@ -159,10 +153,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
       </nav>
 
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
-        <Card
-          variant="subtle"
-          className="relative overflow-hidden rounded-[22px] p-0"
-        >
+        <Card variant="subtle" className="relative overflow-hidden rounded-[22px] p-0">
           <div
             className="bg-graphite-dots pointer-events-none absolute inset-0 opacity-40"
             aria-hidden="true"
@@ -237,8 +228,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
             )}
 
             <p className="mt-4 mb-0 text-xs text-muted-foreground">
-              El precio y la disponibilidad se verifican en Go al crear el
-              pedido.
+              El precio y la disponibilidad se verifican en Go al crear el pedido.
             </p>
           </div>
 
@@ -261,8 +251,8 @@ export async function ProductDetail({ sku }: { sku: string }) {
                 Alternativas compatibles recomendadas
               </p>
               <p className="mt-1 mb-4 text-sm text-muted-foreground">
-                Opciones de la misma línea disponibles para continuar tu compra
-                sin esperar reposición.
+                Opciones de la misma línea disponibles para continuar tu compra sin esperar
+                reposición.
               </p>
               <ul className="m-0 flex list-none flex-wrap gap-2.5 p-0">
                 {product.alternatives.map((altSku) => (
@@ -313,9 +303,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
               <p className="mt-1.5 mb-0 font-mono text-sm font-semibold text-foreground tabular-nums">
                 {spec.value}
               </p>
-              <p className="mt-0.5 mb-0 text-xs text-muted-foreground">
-                {spec.sub}
-              </p>
+              <p className="mt-0.5 mb-0 text-xs text-muted-foreground">{spec.sub}</p>
             </div>
           ))}
         </div>
@@ -330,9 +318,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
                 <dt className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
                   {formatSpecLabel(key)}
                 </dt>
-                <dd className="mt-1 mb-0 text-sm font-medium text-foreground">
-                  {value}
-                </dd>
+                <dd className="mt-1 mb-0 text-sm font-medium text-foreground">{value}</dd>
               </div>
             ))}
           </dl>
@@ -345,10 +331,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
         nextPath={`/products/${encodeURIComponent(product.sku)}`}
       />
 
-      <ProductCommunitySection
-        community={community}
-        signedIn={Boolean(subject)}
-      />
+      <ProductCommunitySection community={community} signedIn={Boolean(subject)} />
     </div>
   );
 }
