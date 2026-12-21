@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Badge } from "@usalyt/ui/badge";
 import { Card } from "@usalyt/ui/card";
 import { api, errorMessage } from "../../lib/api";
@@ -13,6 +13,7 @@ import {
 } from "../../lib/contracts";
 import { formatRestockDate } from "../../features/catalog/catalog";
 import { productVisual } from "../../features/catalog/media";
+import { AlertHeading } from "../../features/shell/alert-heading";
 import { ButtonLink } from "../../features/shell/button-link";
 import { LeaveWaitlistButton } from "../../features/waitlist/waitlist-panel";
 
@@ -75,7 +76,7 @@ export default async function WaitlistPage() {
 
       {loadError ? (
         <Alert variant="destructive" role="alert">
-          <AlertTitle>No pudimos cargar tu lista de espera</AlertTitle>
+          <AlertHeading>No pudimos cargar tu lista de espera</AlertHeading>
           <AlertDescription>{loadError}</AlertDescription>
         </Alert>
       ) : items.length === 0 ? (

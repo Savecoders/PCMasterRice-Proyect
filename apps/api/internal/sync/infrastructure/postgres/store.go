@@ -109,8 +109,11 @@ func (s *Store) UpsertCatalogProduct(ctx context.Context, eventID string, p app.
 			       brand = EXCLUDED.brand,
 			       description = EXCLUDED.description,
 			       price_cents = EXCLUDED.price_cents,
-			       alternatives = EXCLUDED.alternatives,
-			       specs = EXCLUDED.specs`,
+			       alternatives = CASE
+			         WHEN cardinality(EXCLUDED.alternatives) > 0 THEN EXCLUDED.alternatives
+			         ELSE catalog_products.alternatives
+			       END,
+			       specs = COALESCE(catalog_products.specs, '{}'::jsonb) || EXCLUDED.specs`,
 			p.SKU, p.Name, p.Category, p.Brand, p.Description, p.PriceCents, alts, specsJSON,
 		)
 		return err

@@ -295,14 +295,14 @@ func compatiblePSUs(pool []Component, minWatts int, excludeSKU string) []string 
 func estimateWatts(hasCPU bool, cpu Component, hasMB, hasRAM, hasGPU bool, gpu Component, hasStorage, hasCase bool) int {
 	watts := 0
 	if hasCPU {
-		w := extractWatts(cpu.Specs["tdp"])
+		w := firstWatts(cpu.Specs, "tdp", "consumo_tdp", "consumo")
 		if w <= 0 {
 			w = defaultCPUWatts
 		}
 		watts += w
 	}
 	if hasGPU {
-		watts += extractWatts(gpu.Specs["consumo"])
+		watts += firstWatts(gpu.Specs, "consumo", "tdp", "consumo_tdp")
 	}
 	if hasMB {
 		watts += motherboardWatts
@@ -325,9 +325,18 @@ func recommendPSUWatts(estWatts int, hasGPU bool, gpu Component) int {
 	}
 	rec := max(ceil50((estWatts*14)/10), minSystemPSU)
 	if hasGPU {
-		rec = max(rec, extractWatts(gpu.Specs["psu_recomendada"]))
+		rec = max(rec, firstWatts(gpu.Specs, "psu_recomendada", "fuente_recomendada"))
 	}
 	return rec
+}
+
+func firstWatts(specs map[string]string, keys ...string) int {
+	for _, key := range keys {
+		if w := extractWatts(specs[key]); w > 0 {
+			return w
+		}
+	}
+	return 0
 }
 
 func ceil50(w int) int {

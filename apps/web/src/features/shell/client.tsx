@@ -59,8 +59,8 @@ export function Navigation() {
                 aria-current={active ? "page" : undefined}
                 className={
                   active
-                    ? "font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground underline decoration-primary decoration-2 underline-offset-8 uppercase"
-                    : "font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground no-underline transition-colors duration-150 hover:text-foreground uppercase"
+                    ? "inline-flex min-h-9 items-center px-1 font-mono text-[11px] font-semibold tracking-[0.1em] text-foreground underline decoration-primary decoration-2 underline-offset-8 uppercase"
+                    : "inline-flex min-h-9 items-center px-1 font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground no-underline transition-colors duration-150 hover:text-foreground uppercase"
                 }
               >
                 {item.label}

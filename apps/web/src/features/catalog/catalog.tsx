@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { AspectRatio } from "@usalyt/ui/aspect-ratio";
 import { Badge } from "@usalyt/ui/badge";
 import { Button } from "@usalyt/ui/button";
@@ -15,6 +15,7 @@ import {
   money,
   type Product,
 } from "../../lib/contracts";
+import { AlertHeading } from "../shell/alert-heading";
 import { ButtonLink } from "../shell/button-link";
 import { ArrowRightIcon, ArrowUpRightIcon } from "../shell/icons";
 import { CompareToggleButton } from "./compare-client";
@@ -148,7 +149,7 @@ export async function Catalog({ search }: { search: Search }) {
   } catch (error) {
     return (
       <Alert variant="destructive" role="alert">
-        <AlertTitle>No pudimos cargar el catálogo</AlertTitle>
+        <AlertHeading>No pudimos cargar el catálogo</AlertHeading>
         <AlertDescription>
           {errorMessage(error)}{" "}
           <Link href="/" className="font-semibold underline underline-offset-4">
@@ -361,7 +362,7 @@ export async function Catalog({ search }: { search: Search }) {
                 type="checkbox"
                 value="true"
                 defaultChecked={onlyAvailable}
-                className="h-4 w-4 accent-foreground"
+                className="h-6 w-6 cursor-pointer accent-foreground"
               />
               Solo disponibles
             </label>
@@ -419,7 +420,7 @@ export async function Catalog({ search }: { search: Search }) {
         <div className="flex flex-wrap items-center gap-4">
           <Link
             href="/compare"
-            className="font-mono text-xs font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+            className="inline-flex min-h-8 items-center font-mono text-xs font-semibold text-foreground underline underline-offset-4 hover:text-primary"
           >
             Comparar productos →
           </Link>
@@ -518,7 +519,7 @@ export async function Catalog({ search }: { search: Search }) {
                         </p>
                         <Link
                           href={`/products/${encodeURIComponent(product.sku)}`}
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
+                          className="inline-flex min-h-8 items-center gap-1.5 px-1 text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
                         >
                           <span>Ver producto</span>
                           <ArrowUpRightIcon className="h-3.5 w-3.5" />

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { AspectRatio } from "@usalyt/ui/aspect-ratio";
 import { Card } from "@usalyt/ui/card";
 import { Separator } from "@usalyt/ui/separator";
@@ -25,6 +25,7 @@ import {
 import { CartForm } from "../cart/forms";
 import { ProductCommunitySection } from "../reviews/community-section";
 import { ShippingEstimator } from "../shipping/shipping-estimator";
+import { AlertHeading } from "../shell/alert-heading";
 import { ProductWaitlistPanel } from "../waitlist/waitlist-panel";
 import { BundleShelf, SaveToWishlistPanel } from "../wishlists/components";
 import { Availability, formatRestockDate } from "./catalog";
@@ -44,7 +45,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
     }
     return (
       <Alert variant="destructive" role="alert">
-        <AlertTitle>No pudimos cargar este producto</AlertTitle>
+        <AlertHeading>No pudimos cargar este producto</AlertHeading>
         <AlertDescription>{errorMessage(error)}</AlertDescription>
       </Alert>
     );
@@ -143,13 +144,13 @@ export async function ProductDetail({ sku }: { sku: string }) {
         aria-label="Ruta de navegación"
         className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground"
       >
-        <Link href="/" className="text-foreground no-underline hover:text-primary">
+        <Link href="/" className="inline-flex min-h-8 items-center text-foreground no-underline hover:text-primary">
           ← Catálogo
         </Link>
         <span aria-hidden="true">/</span>
         <Link
           href={`/?category=${encodeURIComponent(product.category)}#catalogo`}
-          className="text-muted-foreground no-underline hover:text-foreground"
+          className="inline-flex min-h-8 items-center text-muted-foreground no-underline hover:text-foreground"
         >
           {product.category}
         </Link>
@@ -214,7 +215,7 @@ export async function ProductDetail({ sku }: { sku: string }) {
             ) : (
               <>
                 <Alert variant="warning">
-                  <AlertTitle>Sin disponibilidad inmediata</AlertTitle>
+                  <AlertHeading>Sin disponibilidad inmediata</AlertHeading>
                   <AlertDescription>
                     Este producto no está disponible por ahora.
                     {product.restockEta && (

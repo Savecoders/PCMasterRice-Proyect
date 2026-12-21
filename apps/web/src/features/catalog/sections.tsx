@@ -253,7 +253,7 @@ export function CategoryBento() {
         </h2>
         <Link
           href="/#catalogo"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          className="inline-flex min-h-8 items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary"
         >
           <span>Ver todo el catálogo</span>
           <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -281,7 +281,7 @@ export function CategoryBento() {
                   </div>
                   <Link
                     href={`/?category=${encodeURIComponent(tile.category)}#catalogo`}
-                    className="inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.06em] text-foreground no-underline uppercase transition-colors group-hover:text-primary"
+                    className="inline-flex min-h-8 items-center gap-2 font-mono text-xs font-semibold tracking-[0.06em] text-foreground no-underline uppercase transition-colors group-hover:text-primary"
                   >
                     <span>Explorar categoría</span>
                     <ArrowRightIcon className="h-3.5 w-3.5" />

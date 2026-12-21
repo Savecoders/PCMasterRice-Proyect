@@ -275,7 +275,7 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
                         </p>
                         <Link
                           href={`/products/${encodeURIComponent(product.sku)}`}
-                          className="block text-sm leading-snug font-semibold text-foreground no-underline hover:text-primary sm:text-base"
+                          className="inline-flex min-h-7 items-center text-sm leading-snug font-semibold text-foreground no-underline hover:text-primary sm:text-base"
                         >
                           {product.name}
                         </Link>
@@ -284,7 +284,7 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
                         <Link
                           href={`/products/${encodeURIComponent(product.sku)}`}
                           aria-label={`Ver producto ${product.name}`}
-                          className="text-xs font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+                          className="inline-flex min-h-8 items-center text-xs font-semibold text-foreground underline underline-offset-4 hover:text-primary"
                         >
                           Ver producto
                         </Link>
@@ -292,7 +292,7 @@ export function CompareDiffTable({ products }: { products: Product[] }) {
                           href={removeHref(product.sku)}
                           aria-label={`Quitar ${product.name} de la comparación`}
                           onClick={() => removeFromTray(product.sku)}
-                          className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                          className="inline-flex min-h-8 items-center px-1.5 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                         >
                           Quitar
                         </Link>

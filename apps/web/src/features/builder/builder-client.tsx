@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Badge } from "@usalyt/ui/badge";
 import { Button } from "@usalyt/ui/button";
 import { Card } from "@usalyt/ui/card";
@@ -19,6 +19,7 @@ import {
   type Product,
 } from "../../lib/contracts";
 import { productVisual } from "../catalog/media";
+import { AlertHeading } from "../shell/alert-heading";
 import { ArrowRightIcon, CheckIcon } from "../shell/icons";
 import { addBuildToCart, type BuilderActionResult } from "./actions";
 
@@ -337,7 +338,7 @@ export function BuilderWorkspace({
                         </p>
                         <Link
                           href={`/products/${encodeURIComponent(selected.sku)}`}
-                          className="block text-sm leading-snug font-semibold text-foreground no-underline hover:text-primary"
+                          className="inline-flex min-h-7 items-center text-sm leading-snug font-semibold text-foreground no-underline hover:text-primary"
                         >
                           {selected.name}
                         </Link>
@@ -630,9 +631,9 @@ export function BuilderWorkspace({
                       variant={issue.severity === "error" ? "destructive" : "default"}
                       className="rounded-2xl"
                     >
-                      <AlertTitle className="font-mono text-xs uppercase">
+                      <AlertHeading className="font-mono text-xs uppercase">
                         {issueBadgeLabel(issue)}
-                      </AlertTitle>
+                      </AlertHeading>
                       <AlertDescription className="space-y-2.5 text-xs leading-relaxed">
                         <p className="m-0">{issue.message}</p>
                         {issue.alternatives.length > 0 && (

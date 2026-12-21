@@ -335,9 +335,9 @@ function BundleCard({
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/products/${encodeURIComponent(item.sku)}`}
-                    className="block truncate text-xs font-semibold text-foreground no-underline hover:text-primary"
+                    className="flex min-h-7 items-center truncate text-xs font-semibold text-foreground no-underline hover:text-primary"
                   >
-                    {item.name}
+                    <span className="truncate">{item.name}</span>
                   </Link>
                   <p className="m-0 font-mono text-[11px] text-muted-foreground tabular-nums">
                     {money(item.priceCents)}

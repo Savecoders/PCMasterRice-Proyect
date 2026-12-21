@@ -187,6 +187,26 @@ func TestEvaluate(t *testing.T) {
 			wantCodes:      []domain.IssueCode{domain.CodeSlotCategoryMismatch},
 		},
 		{
+			name: "ERP-synced GPU with tdp and fuente_recomendada keys flags underpowered PSU",
+			selected: map[domain.Slot]domain.Component{
+				domain.SlotCPU: items["CPU-7600"],
+				domain.SlotGPU: {
+					SKU: "GPU-ERP", Name: "RTX 4070 ERP Sync", Category: "Tarjetas gráficas",
+					PriceCents: 54900, AvailableQty: 5,
+					Specs: map[string]string{"tdp": "200 W", "fuente_recomendada": "650 W"},
+				},
+				domain.SlotPSU: items["PSU-450"],
+			},
+			wantCompatible: false,
+			wantComplete:   false,
+			wantAllInStock: true,
+			wantTotal:      81700,
+			wantEstWatts:   265,
+			wantRecPSU:     650,
+			wantCodes:      []domain.IssueCode{domain.CodePSUUnderpowered},
+			wantAltFor:     map[domain.IssueCode]string{domain.CodePSUUnderpowered: "PSU-650"},
+		},
+		{
 			name: "form factor mismatch distinguishes ATX from Micro-ATX",
 			selected: map[domain.Slot]domain.Component{
 				domain.SlotMotherboard: {

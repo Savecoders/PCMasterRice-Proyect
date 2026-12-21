@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Card } from "@usalyt/ui/card";
 import { api, errorMessage } from "../../lib/api";
 import { compareSchema, maxCompareSkus } from "../../lib/contracts";
 import { CompareDiffTable } from "../../features/catalog/compare-client";
+import { AlertHeading } from "../../features/shell/alert-heading";
 import { ButtonLink } from "../../features/shell/button-link";
 
 export const dynamic = "force-dynamic";
@@ -79,7 +80,7 @@ export default async function ComparePage({
         <div className="space-y-2">
           <Link
             href="/#catalogo"
-            className="inline-block font-mono text-xs text-foreground no-underline hover:text-primary"
+            className="inline-flex min-h-8 items-center font-mono text-xs text-foreground no-underline hover:text-primary"
           >
             ← Volver al catálogo
           </Link>
@@ -99,7 +100,7 @@ export default async function ComparePage({
 
       {loadError ? (
         <Alert variant="destructive" role="alert">
-          <AlertTitle>No pudimos cargar la comparación</AlertTitle>
+          <AlertHeading>No pudimos cargar la comparación</AlertHeading>
           <AlertDescription>{loadError}</AlertDescription>
         </Alert>
       ) : !products || products.length === 0 ? (

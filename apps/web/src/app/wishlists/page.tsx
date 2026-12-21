@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Badge } from "@usalyt/ui/badge";
 import { Card } from "@usalyt/ui/card";
 import { api, errorMessage } from "../../lib/api";
@@ -12,6 +12,7 @@ import {
   type Wishlist,
 } from "../../lib/contracts";
 import { productVisual } from "../../features/catalog/media";
+import { AlertHeading } from "../../features/shell/alert-heading";
 import { ButtonLink } from "../../features/shell/button-link";
 import {
   CreateWishlistForm,
@@ -81,7 +82,7 @@ export default async function WishlistsPage() {
 
       {loadError ? (
         <Alert variant="destructive" role="alert">
-          <AlertTitle>No pudimos cargar tus listas</AlertTitle>
+          <AlertHeading>No pudimos cargar tus listas</AlertHeading>
           <AlertDescription>{loadError}</AlertDescription>
         </Alert>
       ) : lists.length === 0 ? (

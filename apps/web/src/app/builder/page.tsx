@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { api, CommerceError, errorMessage } from "../../lib/api";
 import {
   builderEvaluationSchema,
@@ -11,6 +11,7 @@ import {
   type Product,
 } from "../../lib/contracts";
 import { BuilderWorkspace } from "../../features/builder/builder-client";
+import { AlertHeading } from "../../features/shell/alert-heading";
 import { ButtonLink } from "../../features/shell/button-link";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +89,7 @@ export default async function BuilderPage({
         <div className="space-y-2">
           <Link
             href="/#catalogo"
-            className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground no-underline hover:text-foreground"
+            className="inline-flex min-h-8 items-center gap-1.5 font-mono text-xs text-muted-foreground no-underline hover:text-foreground"
           >
             ← Volver al catálogo
           </Link>
@@ -113,14 +114,14 @@ export default async function BuilderPage({
 
       {droppedNotice && (
         <Alert className="rounded-2xl">
-          <AlertTitle>Selección ajustada</AlertTitle>
+          <AlertHeading>Selección ajustada</AlertHeading>
           <AlertDescription>{droppedNotice}</AlertDescription>
         </Alert>
       )}
 
       {loadError || !evaluation ? (
         <Alert variant="destructive" className="rounded-2xl">
-          <AlertTitle>No pudimos cargar el armador</AlertTitle>
+          <AlertHeading>No pudimos cargar el armador</AlertHeading>
           <AlertDescription>{loadError || "Inténtalo de nuevo en unos momentos."}</AlertDescription>
         </Alert>
       ) : (

@@ -1,8 +1,9 @@
 "use client";
 
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Button } from "@usalyt/ui/button";
 import { Card } from "@usalyt/ui/card";
+import { AlertHeading } from "../features/shell/alert-heading";
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
@@ -11,7 +12,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
       className="mx-auto my-8 max-w-lg space-y-5 rounded-[22px] p-8 shadow-(--shadow-subtle-2)"
     >
       <Alert variant="destructive" role="alert">
-        <AlertTitle>Algo no salió como esperábamos</AlertTitle>
+        <AlertHeading>Algo no salió como esperábamos</AlertHeading>
         <AlertDescription>
           No pudimos cargar esta página. Vuelve a intentarlo.
         </AlertDescription>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Alert, AlertDescription, AlertTitle } from "@usalyt/ui/alert";
+import { Alert, AlertDescription } from "@usalyt/ui/alert";
 import { Badge } from "@usalyt/ui/badge";
 import { Card } from "@usalyt/ui/card";
 import { Separator } from "@usalyt/ui/separator";
@@ -13,6 +13,7 @@ import {
   statusLabels,
   type Order,
 } from "../../lib/contracts";
+import { AlertHeading } from "../shell/alert-heading";
 import { ButtonLink } from "../shell/button-link";
 import { RefreshOrders } from "./refresh";
 
@@ -81,6 +82,7 @@ function OrderProgress({ status }: { status: Order["status"] }) {
 
 export async function Orders({ id }: { id?: string }) {
   const subject = await requireSubject(id ? `/orders/${encodeURIComponent(id)}` : "/orders");
+  const liveCheckout = process.env.STRIPE_CHECKOUT_ENABLED === "1";
   let orders: Order[];
   try {
     orders = id
@@ -92,7 +94,7 @@ export async function Orders({ id }: { id?: string }) {
     }
     return (
       <Alert variant="destructive" role="alert">
-        <AlertTitle>No pudimos consultar tus pedidos</AlertTitle>
+        <AlertHeading>No pudimos consultar tus pedidos</AlertHeading>
         <AlertDescription>{errorMessage(error)}</AlertDescription>
       </Alert>
     );
@@ -109,8 +111,9 @@ export async function Orders({ id }: { id?: string }) {
             {id ? "Seguimiento de pedido" : "Mis pedidos"}
           </h1>
           <p className="m-0 text-sm text-muted-foreground">
-            Estados informados por Go. Los datos de demostración no acreditan
-            cobros reales.
+            {liveCheckout
+              ? "Estados sincronizados en tiempo real con Go y el ERP Tecnosmart."
+              : "Estados informados por Go. Los datos de demostración no acreditan cobros reales."}
           </p>
         </div>
 
@@ -163,13 +166,15 @@ export async function Orders({ id }: { id?: string }) {
                     <h2 className="m-0 font-mono text-sm font-semibold break-all text-foreground sm:text-base">
                       <Link
                         href={`/orders/${encodeURIComponent(order.id)}`}
-                        className="text-foreground no-underline hover:text-primary"
+                        className="inline-flex min-h-7 items-center text-foreground no-underline hover:text-primary"
                       >
                         Pedido {order.id}
                       </Link>
                     </h2>
                     <output className="block text-sm text-muted-foreground">
-                      {explanation[order.status]}
+                      {liveCheckout && order.status === "PAYMENT_PROCESSING"
+                        ? "El pedido fue creado y espera la confirmación del pago en Stripe."
+                        : explanation[order.status]}
                     </output>
                   </div>
 
