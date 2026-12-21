@@ -80,11 +80,30 @@ export function CartForm({
 
 export function CheckoutForm({ cart }: { cart: Cart }) {
   const [state, action, pending] = useActionState(createOrder, initial);
+  const billingId = useId();
 
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="revision" value={cart.revision} />
       <input type="hidden" name="expectedTotalCents" value={cart.totalCents} />
+      <div className="space-y-1.5">
+        <label
+          htmlFor={billingId}
+          className="block text-xs font-medium text-muted-foreground"
+        >
+          Comprobante SRI (Ecuador)
+        </label>
+        <select
+          id={billingId}
+          name="billingDocType"
+          defaultValue="CONSUMIDOR_FINAL"
+          className="h-10 w-full rounded-full border border-input bg-background px-4 text-sm text-foreground"
+        >
+          <option value="CONSUMIDOR_FINAL">Consumidor final</option>
+          <option value="CEDULA">Factura con Cédula</option>
+          <option value="RUC">Factura con RUC (Pymes)</option>
+        </select>
+      </div>
       <Button
         type="submit"
         variant="pill"

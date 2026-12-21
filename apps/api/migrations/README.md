@@ -17,6 +17,9 @@ migration owner. Application startup does not run SQL; there are no destructive 
   saved hardware lists with per-owner case-insensitive name uniqueness and SKU foreign keys.
 - `0007_reviews_questions.up.sql` creates `product_reviews` (requiring a `web_orders` foreign key
   and unique `(sku, owner_id)`) and `product_questions` for verified-buyer feedback and Q&A.
+- `0008_phase4_integration.up.sql` creates `inbox_processed_events` for idempotent RabbitMQ and
+  Stripe webhook processing, adds `in_transit_qty` to `catalog_products`, and adds Stripe/Saga/SRI
+  billing columns to `web_orders`.
 `outbox_events` stores unique event IDs and immutable validated envelope bytes.
 The pending partial index supports due-time polling and recoverable leases via
 `next_attempt_at`; `attempts` starts at zero and `published_at` is initially null.

@@ -251,6 +251,17 @@ export const quantitySchema = z.strictObject({
   quantity: z.coerce.number().int().min(0).max(10),
 });
 
+export const billingDocTypeSchema = z.enum([
+  'CONSUMIDOR_FINAL',
+  'RUC',
+  'CEDULA',
+]);
+
+export const stripeSessionSchema = z.strictObject({
+  sessionId: z.string().min(1),
+  checkoutUrl: z.string().min(1),
+});
+
 export const checkoutSchema = z.strictObject({
   revision: z.string().min(1).max(256),
   expectedTotalCents: z.coerce.number().int().nonnegative().safe(),

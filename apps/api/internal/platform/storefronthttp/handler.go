@@ -26,6 +26,8 @@ import (
 	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
 	catalog "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/application"
 	orders "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/application"
+	paymentsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/payments/application"
+	paymentsdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/payments/domain"
 	reviewsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/application"
 	reviewsdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/domain"
 	shippingdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/shipping/domain"
@@ -70,6 +72,10 @@ type Reviews interface {
 	DeleteReview(context.Context, string, string) error
 	CreateQuestion(context.Context, string, string, string) (reviewsapp.Question, error)
 }
+type Payments interface {
+	CreateSession(ctx context.Context, owner, orderID, billingDocType, successURL, cancelURL string) (paymentsapp.CheckoutSession, error)
+	HandleWebhook(ctx context.Context, signatureHeader string, rawBody []byte) (bool, error)
+}
 
 // Option configures optional storefront HTTP handler settings.
 type Option func(*handler)
@@ -104,6 +110,13 @@ func WithReviews(reviews Reviews) Option {
 	}
 }
 
+// WithPayments attaches Stripe Checkout session creation and signed webhook handling.
+func WithPayments(payments Payments) Option {
+	return func(h *handler) {
+		h.payments = payments
+	}
+}
+
 type handler struct {
 	catalog   Catalog
 	builder   *builderapp.Service
@@ -113,6 +126,7 @@ type handler struct {
 	waitlist  Waitlist
 	wishlists Wishlists
 	reviews   Reviews
+	payments  Payments
 	verify    func(context.Context, string) (string, error)
 	logger    *slog.Logger
 }
@@ -169,7 +183,9 @@ func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 		errors.Is(err, wishlistsdomain.ErrInvalidRequest),
 		errors.Is(err, bundlesdomain.ErrInvalidRequest),
 		errors.Is(err, shippingdomain.ErrInvalidRequest),
-		errors.Is(err, reviewsdomain.ErrInvalidRequest):
+		errors.Is(err, reviewsdomain.ErrInvalidRequest),
+		errors.Is(err, paymentsdomain.ErrInvalidRequest),
+		errors.Is(err, paymentsdomain.ErrInvalidSignature):
 		h.fail(w, r, http.StatusBadRequest, "invalid_request")
 	case errors.Is(err, reviewsdomain.ErrUnverifiedPurchase):
 		h.fail(w, r, http.StatusForbidden, "unverified_purchase")
@@ -178,7 +194,8 @@ func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 		errors.Is(err, waitlistdomain.ErrNotFound),
 		errors.Is(err, wishlistsdomain.ErrNotFound),
 		errors.Is(err, bundlesdomain.ErrNotFound),
-		errors.Is(err, reviewsdomain.ErrNotFound):
+		errors.Is(err, reviewsdomain.ErrNotFound),
+		errors.Is(err, paymentsdomain.ErrNotFound):
 		h.fail(w, r, http.StatusNotFound, "not_found")
 	case errors.Is(err, waitlistdomain.ErrAlreadyInStock):
 		h.fail(w, r, http.StatusConflict, "already_in_stock")
@@ -197,7 +214,8 @@ func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 		errors.Is(err, cart.ErrLimit),
 		errors.Is(err, builderdomain.ErrOverflow),
 		errors.Is(err, bundlesdomain.ErrOverflow),
-		errors.Is(err, wishlistsdomain.ErrNoInStockItems):
+		errors.Is(err, wishlistsdomain.ErrNoInStockItems),
+		errors.Is(err, paymentsdomain.ErrInvalidState):
 		h.fail(w, r, http.StatusConflict, "stale_cart")
 	default:
 		h.logger.ErrorContext(r.Context(), "storefront request failed",
@@ -240,6 +258,10 @@ func routePattern(path string) string {
 		return "/v1/cart/{sku}"
 	case path == "/v1/orders":
 		return "/v1/orders"
+	case path == "/v1/webhooks/stripe":
+		return "/v1/webhooks/stripe"
+	case strings.HasPrefix(path, "/v1/orders/") && strings.HasSuffix(path, "/stripe-session"):
+		return "/v1/orders/{id}/stripe-session"
 	case strings.HasPrefix(path, "/v1/orders/"):
 		return "/v1/orders/{id}"
 	case path == "/v1/waitlist":
@@ -573,6 +595,28 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}{Items: items})
 		return
 	}
+	if path == "/v1/webhooks/stripe" && r.Method == http.MethodPost {
+		if h.payments == nil {
+			h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		raw, err := io.ReadAll(io.LimitReader(r.Body, 65536))
+		if err != nil || len(raw) == 0 {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		processed, err := h.payments.HandleWebhook(ctx, r.Header.Get("Stripe-Signature"), raw)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		h.send(w, r, 200, struct {
+			Received  bool `json:"received"`
+			Processed bool `json:"processed"`
+		}{Received: true, Processed: processed})
+		return
+	}
 	if path == "/v1/shipping/estimate" && r.Method == http.MethodGet {
 		h.serveShippingEstimate(w, r)
 		return
@@ -728,6 +772,34 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		h.send(w, r, 200, v)
+		return
+	}
+	if strings.HasPrefix(path, "/v1/orders/") && strings.HasSuffix(path, "/stripe-session") && r.Method == http.MethodPost {
+		rest, _ := strings.CutPrefix(path, "/v1/orders/")
+		id, _ := strings.CutSuffix(rest, "/stripe-session")
+		if !orders.ValidOrderID(id) {
+			h.fail(w, r, 404, "not_found")
+			return
+		}
+		var body struct {
+			BillingDocType string `json:"billingDocType"`
+			SuccessURL     string `json:"successUrl"`
+			CancelURL      string `json:"cancelUrl"`
+		}
+		if !decode(w, r, &body, "billingDocType", "successUrl", "cancelUrl") {
+			h.fail(w, r, 400, "invalid_request")
+			return
+		}
+		if h.payments == nil {
+			h.fail(w, r, http.StatusServiceUnavailable, "unavailable")
+			return
+		}
+		sess, err := h.payments.CreateSession(ctx, owner, id, body.BillingDocType, body.SuccessURL, body.CancelURL)
+		if err != nil {
+			h.failure(w, r, err)
+			return
+		}
+		h.send(w, r, http.StatusCreated, sess)
 		return
 	}
 	if strings.HasPrefix(path, "/v1/orders/") && r.Method == http.MethodGet {
