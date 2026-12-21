@@ -1,22 +1,28 @@
-// Package application defines the read-only catalog boundary.
+// Package application defines the read-only catalog boundary and transport projections.
 package application
 
 import (
 	"context"
-	"errors"
+
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/catalog/domain"
 )
 
 const (
-	SortSKU       = "sku"
-	SortPriceAsc  = "price_asc"
-	SortPriceDesc = "price_desc"
-	SortAvailable = "available"
+	SortSKU       = domain.SortSKU
+	SortPriceAsc  = domain.SortPriceAsc
+	SortPriceDesc = domain.SortPriceDesc
+	SortAvailable = domain.SortAvailable
 
-	MaxCompareSKUs       = 4
-	MaxPriceCents  int64 = 100_000_000
+	MaxCompareSKUs = domain.MaxCompareSKUs
+	MaxPriceCents  = domain.MaxPriceCents
 )
 
-var ErrNotFound = errors.New("catalog: product not found")
+var (
+	ErrNotFound      = domain.ErrNotFound
+	ErrInvalidFilter = domain.ErrInvalidFilter
+)
+
+type Filter = domain.Filter
 
 type Product struct {
 	SKU          string            `json:"sku"`
@@ -29,17 +35,6 @@ type Product struct {
 	RestockETA   *string           `json:"restockEta"`
 	Alternatives []string          `json:"alternatives"`
 	Specs        map[string]string `json:"specs"`
-}
-
-type Filter struct {
-	Query         string
-	Category      string
-	Brand         string
-	Sort          string
-	AvailableOnly bool
-	MinPriceCents *int64
-	MaxPriceCents *int64
-	Page          int
 }
 
 type Listing struct {
@@ -58,10 +53,10 @@ type Repository interface {
 
 // ValidSort checks whether value is an allowlisted catalog sort order.
 func ValidSort(value string) bool {
-	switch value {
-	case "", SortSKU, SortPriceAsc, SortPriceDesc, SortAvailable:
-		return true
-	default:
-		return false
-	}
+	return domain.ValidSort(value)
+}
+
+// ValidSKU checks whether sku matches the canonical catalog SKU pattern.
+func ValidSKU(sku string) bool {
+	return domain.ValidSKU(sku)
 }

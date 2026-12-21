@@ -159,9 +159,7 @@ func (s *Store) ConfirmPaidFromWebhook(
 		return false, fmt.Errorf("payments lock order: %w", err)
 	}
 
-	if status == ordersdomain.PaidPendingFulfillment ||
-		status == "CONFIRMED" ||
-		status == "OUT_OF_STOCK_COMPENSATED" {
+	if ordersdomain.IsFinalized(status) {
 		if err := tx.Commit(ctx); err != nil {
 			return false, err
 		}

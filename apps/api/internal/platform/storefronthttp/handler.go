@@ -30,7 +30,7 @@ import (
 	paymentsdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/payments/domain"
 	reviewsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/application"
 	reviewsdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/reviews/domain"
-	shippingdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/shipping/domain"
+	shippingapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/shipping/application"
 	waitlistapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/application"
 	waitlistdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/waitlist/domain"
 	wishlistsapp "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/wishlists/application"
@@ -121,6 +121,7 @@ type handler struct {
 	catalog   Catalog
 	builder   *builderapp.Service
 	bundles   *bundlesapp.Service
+	shipping  *shippingapp.Service
 	cart      Cart
 	checkout  Checkout
 	waitlist  Waitlist
@@ -142,6 +143,7 @@ func New(
 		catalog:  catalog,
 		builder:  builderapp.NewService(catalog),
 		bundles:  bundlesapp.NewService(catalog),
+		shipping: shippingapp.NewService(),
 		cart:     cart,
 		checkout: checkout,
 		verify:   verify,
@@ -182,7 +184,7 @@ func (h *handler) failure(w http.ResponseWriter, r *http.Request, err error) {
 		errors.Is(err, waitlistdomain.ErrInvalidRequest),
 		errors.Is(err, wishlistsdomain.ErrInvalidRequest),
 		errors.Is(err, bundlesdomain.ErrInvalidRequest),
-		errors.Is(err, shippingdomain.ErrInvalidRequest),
+		errors.Is(err, shippingapp.ErrInvalidRequest),
 		errors.Is(err, reviewsdomain.ErrInvalidRequest),
 		errors.Is(err, paymentsdomain.ErrInvalidRequest),
 		errors.Is(err, paymentsdomain.ErrInvalidSignature):
@@ -934,59 +936,12 @@ func (h *handler) serveShippingEstimate(w http.ResponseWriter, r *http.Request) 
 		}
 		subtotal = *parsed
 	}
-	quote, err := shippingdomain.Estimate(shippingdomain.Zone(q.Get("zone")), subtotal)
+	resp, err := h.shipping.Estimate(q.Get("zone"), subtotal)
 	if err != nil {
 		h.failure(w, r, err)
 		return
 	}
-	type zoneDTO struct {
-		Zone           string `json:"zone"`
-		Label          string `json:"label"`
-		EtaLabel       string `json:"etaLabel"`
-		BaseCostCents  int64  `json:"baseCostCents"`
-		Pickup         bool   `json:"pickup"`
-		FreeAboveCents int64  `json:"freeAboveCents"`
-	}
-	type quoteDTO struct {
-		Zone                string `json:"zone"`
-		Label               string `json:"label"`
-		EtaLabel            string `json:"etaLabel"`
-		CostCents           int64  `json:"costCents"`
-		FreeShippingApplied bool   `json:"freeShippingApplied"`
-		FreeAboveCents      int64  `json:"freeAboveCents"`
-		WarrantyMonths      int    `json:"warrantyMonths"`
-		WarrantySummary     string `json:"warrantySummary"`
-	}
-	rules := shippingdomain.Rules()
-	zones := make([]zoneDTO, len(rules))
-	for i, rule := range rules {
-		zones[i] = zoneDTO{
-			Zone:           string(rule.Zone),
-			Label:          rule.Label,
-			EtaLabel:       rule.EtaLabel,
-			BaseCostCents:  rule.BaseCostCents,
-			Pickup:         rule.Pickup,
-			FreeAboveCents: rule.FreeAboveCents,
-		}
-	}
-	h.send(w, r, 200, struct {
-		Estimate quoteDTO  `json:"estimate"`
-		Zones    []zoneDTO `json:"zones"`
-		Currency string    `json:"currency"`
-	}{
-		Estimate: quoteDTO{
-			Zone:                string(quote.Zone),
-			Label:               quote.Label,
-			EtaLabel:            quote.EtaLabel,
-			CostCents:           quote.CostCents,
-			FreeShippingApplied: quote.FreeShippingApplied,
-			FreeAboveCents:      quote.FreeAboveCents,
-			WarrantyMonths:      quote.WarrantyMonths,
-			WarrantySummary:     quote.WarrantySummary,
-		},
-		Zones:    zones,
-		Currency: "USD",
-	})
+	h.send(w, r, 200, resp)
 }
 
 func (h *handler) serveCatalogCommunity(ctx context.Context, w http.ResponseWriter, r *http.Request) {

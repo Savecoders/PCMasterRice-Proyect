@@ -5,21 +5,19 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"regexp"
 	"time"
 
 	cart "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/application"
+	cartdomain "github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/cart/domain"
+	"github.com/Savecoders/PCMasterRice-Proyect/apps/api/internal/orders/domain"
 )
 
 const cartClearTimeout = 2 * time.Second
 
 var (
-	ErrStaleCart      = errors.New("orders: stale cart")
-	ErrNotFound       = errors.New("orders: order not found")
-	ErrInvalidRequest = errors.New("orders: invalid checkout request")
-	revisionPattern   = regexp.MustCompile(`^[A-Z2-7]{26}$`)
-	skuPattern        = regexp.MustCompile(`^[A-Z0-9-]{1,40}$`)
-	orderIDPattern    = regexp.MustCompile(`^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$`)
+	ErrStaleCart      = domain.ErrStaleCart
+	ErrNotFound       = domain.ErrNotFound
+	ErrInvalidRequest = domain.ErrInvalidRequest
 )
 
 type Line struct {
@@ -87,19 +85,15 @@ func NewCheckout(orders CheckoutStore, cart CheckoutCart, opts ...CheckoutOption
 	return c
 }
 
-func ValidRevision(s string) bool { return revisionPattern.MatchString(s) }
-func ValidSKU(s string) bool      { return skuPattern.MatchString(s) }
-func ValidOrderID(s string) bool  { return orderIDPattern.MatchString(s) }
+func ValidRevision(s string) bool { return domain.ValidRevision(s) }
+func ValidSKU(s string) bool      { return domain.ValidSKU(s) }
+func ValidOrderID(s string) bool  { return domain.ValidOrderID(s) }
 
-// ValidateCartItems enforces cart size, SKU format, and per-line quantity bounds.
+// ValidateCartItems enforces cart size, SKU format, and per-line quantity bounds
+// by delegating to the cart domain invariants.
 func ValidateCartItems(items map[string]int) error {
-	if len(items) == 0 || len(items) > cart.MaxItems {
+	if err := cartdomain.ValidateItems(items); err != nil {
 		return ErrStaleCart
-	}
-	for sku, qty := range items {
-		if !ValidSKU(sku) || qty < 1 || qty > cart.MaxQuantity {
-			return ErrStaleCart
-		}
 	}
 	return nil
 }
